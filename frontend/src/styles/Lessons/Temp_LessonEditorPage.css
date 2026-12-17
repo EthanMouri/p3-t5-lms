@@ -1,0 +1,121 @@
+/* Minimal space for trying the reusable component, without a temporary page banner. */
+.lesson-editor-demo {
+  min-height: 100vh;
+  background: #fff;
+  color: #051923;
+}
+.lesson-editor-demo *,
+.lesson-editor-demo *::before,
+.lesson-editor-demo *::after {
+  box-sizing: border-box;
+}
+.lesson-editor-demo__layout {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 2rem;
+}
+.lesson-editor-demo__navigation a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  color: #006494;
+  font-size: 0.85rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.lesson-editor-demo__navigation a:hover {
+  text-decoration: underline;
+}
+.lesson-editor-demo__navigation a:focus-visible {
+  outline: 2px solid #0582ca;
+  outline-offset: 4px;
+}
+.lesson-editor-demo__body {
+  padding-top: 0.5rem;
+  padding-bottom: 2rem;
+}
+.lesson-editor-demo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1.25rem;
+}
+.lesson-editor-demo__status {
+  margin: 0.8rem 0 1.25rem;
+  color: #355568;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+.lesson-editor-demo__json {
+  padding: 0.85rem 1rem;
+  border: 1px solid #c9e3f0;
+  border-radius: 6px;
+  color: #355568;
+  font-size: 0.8rem;
+}
+.lesson-editor-demo__json summary {
+  color: #006494;
+  font-weight: 650;
+  cursor: pointer;
+}
+.lesson-editor-demo__json p {
+  margin-top: 0.8rem;
+}
+.lesson-editor-demo__json pre {
+  max-height: 24rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  overflow: auto;
+  background: #f3f8fb;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+}
+@media (max-width: 640px) {
+  .lesson-editor-demo__layout {
+    padding-right: 1rem;
+    padding-left: 1rem;
+  }
+}
+
+.lesson-editor-demo__view-switch {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  padding: 0.25rem;
+  border: 1px solid #b5d8ea;
+  border-radius: 7px;
+  background: #eef8fd;
+}
+.lesson-editor-demo__view-switch button {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #003554;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.lesson-editor-demo__view-switch button[aria-pressed="true"] {
+  background: #006494;
+  border-color: #006494;
+  color: #fff;
+}
+.lesson-editor-demo__view-switch button:focus-visible {
+  outline: 2px solid #0582ca;
+  outline-offset: 3px;
+}
+.lesson-editor-demo__preview {
+  padding: 2rem;
+  border: 1px solid #b5d8ea;
+  border-radius: 10px;
+  background: #fff;
+}
+@media (max-width: 640px) {
+  .lesson-editor-demo__preview {
+    padding: 1.1rem;
+  }
+}

@@ -1,0 +1,45 @@
+/* Same transparent circle and line weight for every progress state. */
+.learning-progress-button,
+.learning-progress-icon {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  flex-shrink: 0;
+  padding: 5px;
+  border: 0;
+  border-radius: 50%;
+}
+.learning-progress-button svg,
+.learning-progress-icon svg {
+  width: 28px;
+  height: 28px;
+  stroke-width: 2;
+  fill: none;
+}
+.learning-progress--not-started {
+  color: #64748b;
+}
+.learning-progress--complete {
+  color: #15803d;
+}
+.learning-progress--missed {
+  color: #dc2626;
+}
+.learning-progress-button {
+  cursor: pointer;
+}
+.learning-progress-button:hover {
+  background: #0582ca12;
+}
+.learning-progress-button:focus-visible {
+  outline: 3px solid #00a6fb;
+  outline-offset: 2px;
+}
+.learning-progress-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}

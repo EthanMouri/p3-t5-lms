@@ -1,0 +1,77 @@
+/* Scoped Java example styling
+ * Prism's plugins supply syntax and bracket tokens.
+ */
+.lesson-code {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #00649440;
+    background: #fff;
+}
+
+.lesson-code__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: #003554;
+    color: #fff;
+}
+
+.lesson-code__language {
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.lesson-code__label {
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.lesson-code pre[class*="language-"] {
+    margin: 0;
+    border-radius: 0;
+    background: #fff;
+    font-size: 0.875rem;
+    line-height: 1.8;
+    text-shadow: none;
+    white-space: pre;
+    overflow-x: auto;
+}
+
+.lesson-code code[class*="language-"] {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    line-height: inherit;
+    text-shadow: none;
+}
+
+.lesson-code .token.keyword {
+    color: #7c3aed;
+}
+
+.lesson-code .token.string,
+.lesson-code .token.char {
+    color: #0f766e;
+}
+
+.lesson-code .token.number,
+.lesson-code .token.boolean {
+    color: #c2410c;
+}
+
+.lesson-code .token.class-name {
+    color: #006494;
+}
+
+.lesson-code .token.function {
+    color: #9a3412;
+}
+
+.lesson-code .token.comment {
+    color: #64748b;
+    font-style: italic;
+}
+
+.lesson-code .line-numbers-rows {
+    border-right-color: #00649433;
+}

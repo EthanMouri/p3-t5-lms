@@ -1,0 +1,37 @@
+/* Student content shares text styles with the editor and has no editing controls. */
+.lesson-rich-view {
+  min-width: 0;
+}
+.lesson-rich-view .lesson-code {
+  margin: 1.25rem 0;
+}
+.lesson-rich-view .lesson-code pre {
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  background: #fff;
+  color: #051923;
+  font-size: 0.875rem;
+  line-height: 1.8;
+  white-space: pre;
+  overflow-x: auto;
+}
+.lesson-rich-view .lesson-code pre.line-numbers {
+  padding-left: 3.8em;
+}
+.lesson-rich-view .lesson-code pre code {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-size: inherit;
+  line-height: inherit;
+}
+.lesson-rich-view a:focus-visible {
+  outline: 2px solid #0582ca;
+  outline-offset: 3px;
+}
+.lesson-rich-view__error {
+  padding: 1rem;
+  color: #b91c1c;
+  background: #fef2f2;
+}

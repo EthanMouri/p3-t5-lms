@@ -1,0 +1,619 @@
+.m4-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid #c9d2de;
+}
+
+.m4-nav a {
+  padding: 0.5rem 0.25rem;
+  color: #24374e;
+  border-bottom: 3px solid transparent;
+}
+
+.m4-nav a[aria-current="page"] {
+  border-color: #006da8;
+  font-weight: 700;
+}
+
+.m4-page {
+  width: min(100%, 58rem);
+  margin-inline: auto;
+}
+
+.m4-page h1 {
+  font-size: 1.8rem;
+  line-height: 1.2;
+  font-weight: 750;
+  margin-block: 0.75rem;
+}
+.m4-page h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.m4-page p {
+  margin-block: 0.45rem;
+}
+.m4-page a:not(.btn) {
+  color: #065e92;
+  text-decoration: underline;
+}
+.m4-page [role="alert"] {
+  color: #9b1b30;
+}
+.m4-page button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.m4-list {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 1rem;
+}
+
+.m4-card {
+  min-width: 0;
+  padding: clamp(0.9rem, 3vw, 1.4rem);
+  background: white;
+  border: 1px solid #dbe1ea;
+  border-radius: 0.75rem;
+}
+
+.m4-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem 1.25rem;
+}
+.m4-form {
+  max-width: 42rem;
+  margin: 1rem auto;
+}
+.m4-form .m4-card {
+  margin-bottom: 0.8rem;
+}
+.m4-form-header {
+  border-top: 0.45rem solid #007bb3;
+}
+.m4-form legend {
+  font-weight: 650;
+  margin-bottom: 0.55rem;
+}
+
+.m4-option {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.m4-option:hover,
+.m4-option:has(:checked) {
+  background: #edf7fc;
+}
+.m4-option input {
+  accent-color: #006da8;
+  flex-shrink: 0;
+}
+
+.m4-course-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+
+.m4-course-details {
+  margin-top: 1rem;
+}
+.m4-sign-in {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 28rem;
+}
+.m4-sign-in label {
+  display: grid;
+  gap: 0.25rem;
+}
+.m4-sign-in input {
+  border: 1px solid #64748b;
+  border-radius: 0.35rem;
+  padding: 0.35rem 0.5rem;
+}
+.m4-sign-in button {
+  justify-self: start;
+}
+
+.m4-teacher-form {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0.75rem 0;
+}
+.m4-teacher-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+.m4-teacher-form label.m4-bank-choice {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.m4-teacher-form input:not([type="checkbox"]),
+.m4-teacher-form textarea {
+  border: 1px solid #64748b;
+  border-radius: 0.35rem;
+  padding: 0.35rem 0.5rem;
+}
+.m4-teacher-form textarea {
+  min-height: 3.5rem;
+}
+.m4-teacher-form button {
+  justify-self: start;
+}
+
+/* Assessment module rows use the same controls as lesson rows. */
+.learning-assessment-title {
+  border: 0;
+  background: none;
+  color: #006494;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+.learning-assessment-title:hover {
+  text-decoration: underline;
+}
+.learning-assessment-title:disabled {
+  color: #52616b;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+.assessment-row-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.assessment-dates {
+  font-size: 0.8rem;
+  color: #365268;
+  display: grid;
+  gap: 3px;
+}
+.assessment-score {
+  display: inline-flex;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+.assessment-score--red {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.assessment-score--yellow {
+  background: #fef3c7;
+  color: #854d0e;
+}
+.assessment-score--light-green {
+  background: #dcfce7;
+  color: #166534;
+}
+.assessment-score--dark-green {
+  background: #14532d;
+  color: white;
+}
+.learning-completed {
+  color: #15803d;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+.lesson-completion-control {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.85rem;
+  color: #166534;
+}
+.lesson-completion-control input {
+  accent-color: #15803d;
+  width: 20px;
+  height: 20px;
+}
+.assessment-page {
+  max-width: 1000px;
+  margin: auto;
+  padding: 28px 20px;
+  color: #051923;
+}
+.assessment-page h1 {
+  font-size: 2rem;
+  font-weight: 800;
+}
+.assessment-page h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.assessment-page .m4-card {
+  margin: 18px 0;
+}
+.assessment-page label {
+  display: grid;
+  gap: 6px;
+}
+.assessment-page input:not([type="radio"]):not([type="checkbox"]),
+.assessment-page textarea,
+.assessment-page select {
+  width: 100%;
+  border: 1px solid #b5cddc;
+  border-radius: 8px;
+  padding: 10px;
+  background: white;
+  color: #051923;
+  font: inherit;
+}
+.assessment-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.assessment-fields .full {
+  grid-column: 1/-1;
+}
+.assessment-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.assessment-page .m4-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.assessment-page fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.assessment-page legend {
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+.assessment-page .question-options {
+  display: grid;
+  gap: 10px;
+}
+.assessment-page .question-edit-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.assessment-page .question-edit-option input[type="radio"] {
+  width: auto;
+}
+.assessment-timer {
+  position: sticky;
+  top: 8px;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  background: #003554;
+  color: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px #00355422;
+}
+.assessment-timer.is-urgent {
+  background: #991b1b;
+}
+.assessment-bank {
+  max-height: 350px;
+  overflow: auto;
+}
+.assessment-bank label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.assessment-state {
+  border-radius: 8px;
+  padding: 5px 10px;
+  background: #e0f2fe;
+  color: #003554;
+  font-size: 0.85rem;
+}
+.assessment-feedback {
+  white-space: pre-wrap;
+  background: #f0f9ff;
+  padding: 14px;
+  border-left: 3px solid #0582ca;
+}
+.assessment-page .learning-button {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: center;
+}
+@media (max-width: 650px) {
+  .assessment-fields {
+    grid-template-columns: 1fr;
+  }
+  .assessment-row-state {
+    justify-content: flex-start;
+  }
+  .assessment-timer {
+    flex-wrap: wrap;
+  }
+  .learning-content-row {
+    flex-wrap: wrap;
+  }
+}
+.assessment-page > h1 {
+  margin: 20px 0 8px;
+  color: #003554;
+}
+.assessment-page > p {
+  margin: 8px 0;
+}
+.assessment-page > .learning-eyebrow {
+  margin-top: 24px;
+}
+/* Assessment-owned fixed questions and banks share one inline editor and one final action row. */
+.assessment-editor-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin: 20px 0;
+}
+.assessment-editor-heading h1 {
+  color: #003554;
+}
+.assessment-editor-group {
+  margin: 28px 0;
+  padding: 22px;
+  border: 2px solid #d4e6f2;
+  border-radius: 14px;
+  background: #f8fcff;
+}
+.assessment-editor-group > p {
+  color: #4b6475;
+  margin: 8px 0 18px;
+}
+.assessment-question-editor {
+  border: 1px solid #c7deed !important;
+  box-shadow: 0 4px 16px #00355408;
+}
+.assessment-question-editor > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.assessment-question-editor h3 {
+  font-weight: 750;
+  color: #003554;
+  font-size: 1.05rem;
+}
+.assessment-question-editor > .learning-button {
+  margin-top: 14px;
+}
+.assessment-edit-choice {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 10px;
+}
+.assessment-edit-choice input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  accent-color: #0582ca;
+}
+.assessment-edit-choice button {
+  padding: 0 !important;
+  width: 40px;
+}
+.assessment-question-order {
+  display: flex;
+  gap: 8px;
+  margin: -6px 0 18px;
+  flex-wrap: wrap;
+}
+.assessment-editor-note {
+  font-size: 0.85rem;
+  color: #526b7d;
+  margin: 12px 0;
+}
+.assessment-bank-switch {
+  display: flex !important;
+  align-items: center;
+  gap: 12px !important;
+  font-weight: 750;
+  color: #003554;
+  font-size: 1.15rem;
+}
+.assessment-bank-switch input {
+  width: 20px;
+  height: 20px;
+  accent-color: #0582ca;
+}
+.assessment-bank-draw {
+  max-width: 360px;
+  margin: 18px 0;
+}
+.assessment-bank-draw > span {
+  font-size: 0.85rem;
+  color: #526b7d;
+}
+.assessment-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 2px solid #d4e6f2;
+  padding: 24px 0;
+  margin-top: 32px;
+}
+.assessment-preview-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 18px;
+  margin: 18px 0;
+  background: #fff7db;
+  border: 1px solid #e8ce79;
+  border-left: 4px solid #b77900;
+  border-radius: 10px;
+  color: #714d08;
+  font-size: 0.92rem;
+}
+.assessment-preview-warning svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.assessment-student-preview {
+  padding: 24px 0;
+}
+.assessment-student-preview > h2 {
+  font-size: 1.7rem !important;
+  color: #003554;
+}
+.assessment-student-preview > p {
+  margin: 12px 0;
+}
+/* Dates and remaining attempts are always visible as structured status cards. */
+.assessment-row-metadata {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.assessment-date-badge,
+.assessment-attempt-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #bfd9e9;
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-height: 70px;
+  background: #eef8ff;
+  color: #003554;
+}
+.assessment-date-badge svg,
+.assessment-attempt-badge svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.assessment-date-badge > div,
+.assessment-attempt-badge > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.assessment-badge-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.075em;
+  font-weight: 800;
+}
+.assessment-date-badge strong {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.assessment-date-badge > div > span:last-child {
+  font-size: 0.75rem;
+}
+.assessment-date-badge--open {
+  background: #fff7df;
+  border-color: #e8cc80;
+  color: #79530d;
+}
+.assessment-date-badge--closed {
+  background: #fff1f0;
+  border-color: #e9b7b3;
+  color: #9b2520;
+}
+.assessment-attempt-badge {
+  text-align: center;
+  min-width: 100px;
+  justify-content: center;
+}
+.assessment-attempt-badge strong {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.assessment-attempt-badge span,
+.assessment-attempt-badge small {
+  font-size: 0.72rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.assessment-attempt-badge.is-exhausted {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #526477;
+}
+.assessment-timer strong {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+.learning-create--footer {
+  margin-top: 26px !important;
+  display: block;
+}
+.learning-create--footer > h2 {
+  margin-bottom: 16px;
+  font-weight: 750;
+  color: #003554;
+}
+.learning-create--footer > button {
+  width: 100%;
+}
+@media (max-width: 760px) {
+  .assessment-row-state {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .assessment-row-metadata {
+    flex-wrap: wrap;
+  }
+  .assessment-editor-group {
+    padding: 14px;
+  }
+  .assessment-question-editor > header {
+    flex-wrap: wrap;
+  }
+  .assessment-editor-actions > .learning-button {
+    flex: 1 1 auto;
+  }
+}
+
+/* Keep keyboard focus consistent with the lesson editor controls. */
+.assessment-page input:not([type="radio"]):not([type="checkbox"]):focus-visible,
+.assessment-page textarea:focus-visible {
+  outline: 2px solid #0582ca;
+  outline-offset: 2px;
+}

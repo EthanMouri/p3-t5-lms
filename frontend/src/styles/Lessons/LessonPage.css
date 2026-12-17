@@ -1,0 +1,379 @@
+/*
+ * Lesson page layout and component styles.
+ * Prefixes keep these styles separate from teammates' screens.
+ * Code highlighting stays in LessonCodeBlock.css.
+ */
+
+.lesson-page,
+.lesson-view {
+    --lesson-bright: #00a6fb;
+    --lesson-blue: #0582ca;
+    --lesson-primary: #006494;
+    --lesson-navy: #003554;
+    --lesson-ink: #051923;
+    --lesson-white: #ffffff;
+    --lesson-border: rgba(0, 100, 148, 0.2);
+    --lesson-tint: rgba(0, 166, 251, 0.09);
+    color: var(--lesson-ink);
+    background: var(--lesson-white);
+}
+
+.lesson-page {
+    min-height: 100vh;
+}
+
+.lesson-page *,
+.lesson-page *::before,
+.lesson-page *::after {
+    box-sizing: border-box;
+}
+
+/* Full-width page bands, with text kept at a comfortable reading width. */
+.lesson-layout {
+    width: 100%;
+    max-width: 68rem;
+    margin: 0 auto;
+    padding: 0 2rem;
+}
+
+.lesson-navigation {
+    border-bottom: 1px solid var(--lesson-border);
+}
+
+.lesson-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 3.5rem;
+    color: var(--lesson-primary);
+    font-size: 0.9rem;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.lesson-back-link:hover {
+    color: var(--lesson-navy);
+    text-decoration: underline;
+}
+
+.lesson-back-link:focus-visible,
+.lesson-video-link:focus-visible {
+    outline: 2px solid var(--lesson-blue);
+    outline-offset: 4px;
+}
+
+.lesson-banner {
+    padding: 2.5rem 0;
+    border-bottom: 4px solid var(--lesson-bright);
+    background: var(--lesson-navy);
+    color: var(--lesson-white);
+}
+
+.lesson-banner__label {
+    display: inline-block;
+    margin: 0 0 1rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--lesson-bright);
+    background: var(--lesson-primary);
+    color: var(--lesson-white);
+    font-size: 0.7rem;
+    font-weight: 750;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.lesson-banner__title {
+    margin: 0;
+    color: var(--lesson-white);
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 750;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.lesson-objectives {
+    padding: 1.75rem 0 2rem;
+    border-bottom: 1px solid var(--lesson-border);
+    background: var(--lesson-tint);
+}
+
+.lesson-objectives__heading {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.lesson-objectives__heading h2 {
+    margin: 0;
+    color: var(--lesson-navy);
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.lesson-objectives__icon {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-shrink: 0;
+    background: var(--lesson-primary);
+    color: var(--lesson-white);
+    font-size: 1.2rem;
+}
+
+.lesson-objectives__list {
+    display: grid;
+    gap: 0.8rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lesson-objectives__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    line-height: 1.65;
+}
+
+.lesson-objectives__check {
+    display: grid;
+    place-items: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-top: 0.25rem;
+    flex-shrink: 0;
+    background: var(--lesson-blue);
+    color: var(--lesson-white);
+    font-size: 0.8rem;
+}
+
+/* Connected rows, without the rounded outer frame or floating-card shadow. */
+.lesson-sections {
+    padding: 1.5rem 0 4rem;
+}
+
+.lesson-accordion {
+    border-bottom: 1px solid var(--lesson-border);
+}
+
+.lesson-accordion:first-child {
+    border-top: 1px solid var(--lesson-border);
+}
+
+.lesson-accordion__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 5rem;
+    padding: 1rem 1.25rem;
+    border-left: 4px solid transparent;
+    background: var(--lesson-white);
+    color: var(--lesson-navy);
+    cursor: pointer;
+    list-style: none;
+    transition: background-color 160ms ease, color 160ms ease;
+}
+
+.lesson-accordion__summary::-webkit-details-marker {
+    display: none;
+}
+
+.lesson-accordion__summary:hover {
+    background: var(--lesson-tint);
+}
+
+.lesson-accordion__summary:focus-visible {
+    outline: 2px solid var(--lesson-bright);
+    outline-offset: -2px;
+}
+
+.lesson-accordion__heading {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+    margin: 0;
+}
+
+.lesson-accordion__title {
+    margin: 0;
+    color: inherit;
+    font-size: 1.05rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.lesson-accordion__icon {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-shrink: 0;
+    background: var(--lesson-blue);
+    color: var(--lesson-white);
+    font-size: 1.2rem;
+}
+
+.lesson-accordion__arrow {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+    border: 1px solid var(--lesson-border);
+    color: var(--lesson-primary);
+}
+
+.lesson-accordion__chevron {
+    transition: transform 160ms ease;
+}
+
+/* Keep expanded rows readable even while the mouse is over their headings. */
+.lesson-accordion[open]>.lesson-accordion__summary,
+.lesson-accordion[open]>.lesson-accordion__summary:hover {
+    border-left-color: var(--lesson-bright);
+    background: var(--lesson-primary);
+    color: var(--lesson-white);
+}
+
+.lesson-accordion[open]>.lesson-accordion__summary .lesson-accordion__icon {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.lesson-accordion[open]>.lesson-accordion__summary .lesson-accordion__arrow {
+    border-color: rgba(255, 255, 255, 0.35);
+    color: var(--lesson-white);
+}
+
+.lesson-accordion[open]>.lesson-accordion__summary .lesson-accordion__chevron {
+    transform: rotate(180deg);
+}
+
+.lesson-accordion__body {
+    min-width: 0;
+    padding: 1.5rem 2rem 2rem 5rem;
+}
+
+.lesson-reading {
+    display: grid;
+    gap: 1.25rem;
+    min-width: 0;
+}
+
+.lesson-reading__paragraph {
+    margin: 0;
+    line-height: 1.85;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.lesson-implementation-intro {
+    margin-bottom: 1.25rem;
+}
+
+.lesson-diagram {
+    margin: 0.5rem 0;
+    overflow: hidden;
+    border: 1px solid var(--lesson-border);
+    background: var(--lesson-white);
+}
+
+.lesson-diagram__image-area {
+    padding: 1.5rem;
+}
+
+.lesson-diagram__image {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 420px;
+    margin: 0 auto;
+    object-fit: contain;
+}
+
+.lesson-diagram__caption {
+    padding: 0.85rem 1rem;
+    border-top: 1px solid var(--lesson-border);
+    background: var(--lesson-tint);
+    color: var(--lesson-navy);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.lesson-video {
+    display: block;
+    width: 100%;
+    min-height: 200px;
+    aspect-ratio: 16 / 9;
+    border: 0;
+}
+
+.lesson-video-link {
+    display: inline-block;
+    margin-top: 1rem;
+    color: var(--lesson-primary);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.lesson-video-link:hover {
+    color: var(--lesson-navy);
+}
+
+.lesson-example-credits {
+    max-width: 68rem;
+    margin: 0 auto;
+    padding: 1rem 2rem 2rem;
+    color: #006494;
+    font-size: 0.8rem;
+    line-height: 1.6;
+}
+
+.lesson-example-credits a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+    .lesson-layout {
+        padding-right: 1rem;
+        padding-left: 1rem;
+    }
+
+    .lesson-banner {
+        padding: 2rem 0;
+    }
+
+    .lesson-accordion__summary {
+        padding: 1rem 0.75rem;
+    }
+
+    .lesson-accordion__heading {
+        gap: 0.75rem;
+    }
+
+    .lesson-accordion__body {
+        padding: 1.25rem 0.75rem 1.75rem;
+    }
+
+    .lesson-diagram__image-area {
+        padding: 0.75rem;
+    }
+
+    .lesson-example-credits {
+        padding-right: 1rem;
+        padding-left: 1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .lesson-accordion__summary,
+    .lesson-accordion__chevron {
+        transition: none;
+    }
+}

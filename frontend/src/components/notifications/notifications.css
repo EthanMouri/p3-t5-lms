@@ -1,0 +1,165 @@
+/*
+ * Notification styles. Scoped to .dashboard-app and built on the variables in
+ * styles/dashboard-theme.css (--primary, --border, --muted, ...).
+ * Also reuses .page-header, .toolbar, .status-tabs, .filters, .btn and .icon-btn.
+ */
+
+/* Softer divider lines than --border, which is dark in this theme */
+.dashboard-app { --notif-line: color-mix(in srgb, var(--border) 12%, white); }
+
+/* ---------- Bell + dropdown ---------- */
+.dashboard-app .notif-bell { position: relative; }
+
+.dashboard-app .notif-badge {
+  position: absolute; top: 3px; right: 2px;
+  min-width: 17px; height: 17px; padding: 0 4px;
+  border-radius: 99px; border: 2px solid var(--surface);
+  background: #ef4444; color: #fff;
+  font-size: 10px; font-weight: 700; line-height: 13px;
+  text-align: center;
+}
+
+.dashboard-app .notif-dropdown {
+  position: absolute; top: calc(100% + 8px); right: 0;
+  width: 370px; max-width: calc(100vw - 24px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(22, 22, 29, 0.14);
+  z-index: 50;
+  overflow: hidden;
+}
+.dashboard-app .notif-dropdown-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--notif-line);
+  font-size: 14px;
+}
+.dashboard-app .notif-dropdown-list { max-height: 380px; overflow-y: auto; }
+.dashboard-app .notif-view-all {
+  width: 100%; padding: 12px;
+  border-top: 1px solid var(--notif-line);
+  font-size: 13px; font-weight: 600; color: var(--primary);
+}
+.dashboard-app .notif-view-all:hover { background: var(--bg); }
+
+.dashboard-app .link-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 500; color: var(--primary);
+}
+.dashboard-app .link-btn:hover { text-decoration: underline; }
+
+/* ---------- One notification row (dropdown and page) ---------- */
+.dashboard-app .notif-item {
+  width: 100%;
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--notif-line);
+  position: relative;
+}
+.dashboard-app .notif-item:hover { background: #fafafc; }
+.dashboard-app .notif-item.is-unread { background: color-mix(in srgb, var(--primary) 6%, white); }
+.dashboard-app .notif-item.is-unread:hover { background: color-mix(in srgb, var(--primary) 10%, white); }
+
+.dashboard-app .notif-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: grid; place-items: center;
+  font-size: 17px; flex-shrink: 0;
+}
+.dashboard-app .notif-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.dashboard-app .notif-title { font-size: 14px; font-weight: 500; color: var(--text); }
+.dashboard-app .notif-item.is-unread .notif-title { font-weight: 600; }
+.dashboard-app .notif-message {
+  font-size: 13px; color: #55556a; line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.dashboard-app .is-expanded .notif-message { -webkit-line-clamp: unset; display: block; }
+.dashboard-app .notif-time { font-size: 12px; color: #8a8a99; }
+.dashboard-app .notif-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--primary);
+  margin-top: 6px; flex-shrink: 0;
+}
+.dashboard-app .notif-empty { padding: 32px 16px; text-align: center; color: var(--muted); font-size: 14px; margin: 0; }
+
+/* ---------- Page ---------- */
+.dashboard-app .notif-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.dashboard-app .notif-panel > div:last-child .notif-item,
+.dashboard-app .notif-panel > .sent-item:last-child { border-bottom: 0; }
+.dashboard-app .notif-panel-padded { padding: 22px; max-width: 760px; }
+
+.dashboard-app .checkbox {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 38px; padding: 0 12px;
+  background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 13px; cursor: pointer;
+}
+.dashboard-app .checkbox input { accent-color: var(--primary); }
+.dashboard-app .btn:disabled { opacity: .45; cursor: default; }
+
+/* Sent list */
+.dashboard-app .sent-item {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--notif-line);
+}
+.dashboard-app .sent-stats {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+  width: 110px; flex-shrink: 0;
+  font-size: 12px; color: var(--muted);
+}
+.dashboard-app .sent-pct { font-weight: 600; color: var(--text); }
+.dashboard-app .sent-bar { width: 100%; height: 6px; border-radius: 99px; background: var(--bg); overflow: hidden; }
+.dashboard-app .sent-bar span { display: block; height: 100%; background: var(--primary); border-radius: 99px; }
+.dashboard-app .confirm { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.dashboard-app .btn-danger { background: #dc2626; color: #fff; }
+.dashboard-app .btn-danger:hover { background: #b91c1c; }
+
+/* ---------- Create form ---------- */
+.dashboard-app .notif-form { display: flex; flex-direction: column; gap: 16px; }
+.dashboard-app .form-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.dashboard-app .form-row .field { flex: 1; min-width: 180px; }
+.dashboard-app .field { display: flex; flex-direction: column; gap: 6px; }
+.dashboard-app .field-label {
+  display: flex; justify-content: space-between;
+  font-size: 13px; font-weight: 500;
+}
+.dashboard-app .counter { font-weight: 400; color: #9a9aab; font-size: 12px; }
+.dashboard-app .field select { width: 100%; }
+.dashboard-app .text-input {
+  width: 100%;
+  padding: 9px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font: inherit; font-size: 14px;
+  outline: none;
+}
+.dashboard-app input.text-input { height: 38px; }
+.dashboard-app textarea.text-input { resize: vertical; line-height: 1.5; }
+.dashboard-app .text-input:focus,
+.dashboard-app .field select:focus { border-color: var(--primary); outline: none; }
+.dashboard-app .form-msg { margin: 0; font-size: 13px; padding: 10px 12px; border-radius: var(--radius-sm); }
+.dashboard-app .form-error { background: #fef2f2; color: #b91c1c; }
+.dashboard-app .form-success { background: #f0fdf4; color: #15803d; }
+.dashboard-app .form-actions { display: flex; justify-content: flex-end; }
+
+@media (max-width: 640px) {
+  .dashboard-app .sent-item { flex-wrap: wrap; }
+  .dashboard-app .sent-stats { width: 100%; align-items: stretch; }
+}
+
+/* Back link on the notifications page */
+.dashboard-app .back-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-bottom: 14px;
+  font-size: 13px; font-weight: 500; color: var(--muted); text-decoration: none;
+}
+.dashboard-app .back-link:hover { color: var(--primary); }

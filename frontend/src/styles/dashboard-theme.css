@@ -1,0 +1,90 @@
+/*
+ * Dashboard theme: variables, resets and shared building blocks.
+ * Everything is scoped to .dashboard-app, so nothing here leaks into
+ * the rest of the app or touches your team's src/index.css.
+ *
+ * :where() keeps the element resets at zero specificity, so any class
+ * (like .btn-primary) still overrides them.
+ */
+.dashboard-app {
+  --bg: #f4f4f8;
+  --surface: #ffffff;
+  --border: #051923;
+  --text: #16161d;
+  --muted: #0582ca;
+  --primary: #00a6fb;
+  --primary-soft: #92d7ff;
+  --dark: #051923;
+  --radius: 14px;
+  --radius-sm: 9px;
+  --shadow: 0 1px 2px rgba(22, 22, 29, 0.04), 0 4px 16px rgba(22, 22, 29, 0.04);
+  --rail-w: 64px;
+  --panel-w: 220px;
+
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+
+  display: flex;
+  min-height: 100vh;
+}
+
+:where(.dashboard-app) *,
+:where(.dashboard-app) *::before,
+:where(.dashboard-app) *::after { box-sizing: border-box; }
+:where(.dashboard-app) :is(button, input, select) { font: inherit; color: inherit; }
+:where(.dashboard-app) button { cursor: pointer; background: none; border: 0; padding: 0; }
+:where(.dashboard-app) svg { flex-shrink: 0; }
+:where(.dashboard-app) select {
+  height: 38px; padding: 0 30px 0 12px;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%236b6b7b' stroke-width='2'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E") no-repeat right 10px center;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 13px; appearance: none; cursor: pointer;
+}
+
+/* Layout */
+.dashboard-app .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dashboard-app .content { padding: 24px 28px 32px; flex: 1; }
+.dashboard-app .placeholder { padding-top: 8px; }
+
+/* Shared: buttons */
+.dashboard-app .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 36px; padding: 0 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 500;
+  white-space: nowrap;
+  transition: background .15s, border-color .15s;
+}
+.dashboard-app .btn-primary { background: var(--primary); color: #fff; }
+.dashboard-app .btn-primary:hover { background: #0582ca; }
+.dashboard-app .btn-dark { background: var(--dark); color: #fff; }
+.dashboard-app .btn-ghost { color: #3d3d4a; }
+.dashboard-app .btn-ghost:hover { background: var(--surface); }
+.dashboard-app .btn-outline { border: 1px solid var(--border); background: var(--surface); }
+.dashboard-app .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+.dashboard-app .btn-block { width: 100%; }
+
+/* Shared: icon buttons and avatars (used by Topbar, Sidebar, CourseCard) */
+.dashboard-app .icon-btn {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: grid; place-items: center;
+  font-size: 18px; color: var(--muted);
+  position: relative;
+}
+.dashboard-app .icon-btn:hover { background: var(--bg); color: var(--text); }
+.dashboard-app .avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--primary); color: #fff;
+  display: grid; place-items: center;
+  font-size: 11px; font-weight: 600;
+}
+.dashboard-app .avatar-sm { width: 22px; height: 22px; font-size: 9px; }
+
+.dashboard-app .mobile-only { display: none; }
+
+@media (max-width: 768px) {
+  .dashboard-app .mobile-only { display: grid; }
+  .dashboard-app .content { padding: 18px 16px 28px; }
+}

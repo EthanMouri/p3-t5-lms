@@ -1,0 +1,17 @@
+.star-rating { display: inline-flex; align-items: center; gap: 8px; }
+
+.star-rating-stars {
+  position: relative; display: inline-block;
+  font-size: 1.05rem; line-height: 1; letter-spacing: 2px;
+}
+.star-rating-empty { color: #d1d5db; }
+.star-rating-fill {
+  position: absolute; top: 0; left: 0;
+  overflow: hidden; white-space: nowrap;
+  color: #f5a623;
+}
+
+.star-rating-value { font-size: .85rem; font-weight: 600; color: #475569; }
+.star-rating-count { font-weight: 400; color: #94a3b8; }
+
+.star-rating--empty { font-size: .85rem; color: #94a3b8; }

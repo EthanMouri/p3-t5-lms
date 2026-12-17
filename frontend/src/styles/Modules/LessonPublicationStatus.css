@@ -1,0 +1,4 @@
+/* Publication labels include text so their meaning never depends on color alone. */
+.learning-content-row__status--published { color: #166534; background: #dcfce7; }
+.learning-content-row__status--draft { color: #003554; background: #e0f2fe; }
+.learning-content-row__status--draft-changes { color: #854d0e; background: #fef3c7; }

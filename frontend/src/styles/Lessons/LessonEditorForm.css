@@ -1,0 +1,372 @@
+/* The full lesson authoring page contains smaller, rounded rich text editors. */
+.lesson-author-page .learning-container {
+  max-width: 1080px;
+}
+.lesson-form__view-controls {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid #9fc4d7;
+  border-radius: 8px;
+  background: #f2f8fc;
+  margin-bottom: 8px;
+}
+.lesson-form__view-controls button {
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #006494;
+  font-weight: 750;
+}
+.lesson-form__view-controls button[aria-pressed="true"] {
+  color: white;
+  background: #003554;
+}
+.lesson-form__basics {
+  padding: 24px;
+  border: 1px solid #afccd9;
+  border-top: 4px solid #0582ca;
+  margin-bottom: 28px;
+}
+.lesson-form__basics h2 {
+  color: #003554;
+  font-size: 1.3rem;
+  font-weight: 800;
+  margin-bottom: 18px;
+}
+.lesson-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 700;
+  color: #003554;
+}
+.lesson-form__field input,
+.lesson-form__field textarea,
+.lesson-form__objective input,
+.lesson-question-editor__choice > input:not([type="radio"]) {
+  background: #fff;
+  color: #051923;
+  border: 1px solid #8bb0c4;
+  border-radius: 5px;
+  padding: 10px 12px;
+  width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}
+.lesson-form__field textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+.lesson-form__objectives {
+  border: 0;
+  padding: 0;
+  margin-top: 24px;
+}
+.lesson-form__objectives legend {
+  color: #003554;
+  font-weight: 750;
+  margin-bottom: 8px;
+}
+.lesson-form__objective {
+  display: flex;
+  gap: 10px;
+  margin: 10px 0;
+  align-items: center;
+}
+.lesson-form__objective > input {
+  flex: 1;
+}
+.lesson-form__objective > button {
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+.lesson-form__section {
+  margin-bottom: 24px;
+}
+.lesson-form__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 750;
+  color: #003554;
+  padding: 8px 0;
+  margin-bottom: 7px;
+  cursor: pointer;
+}
+.lesson-form__toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: #006494;
+}
+.lesson-form .lesson-accordion {
+  border: 1px solid #afccd9;
+  margin: 0;
+}
+.lesson-form .lesson-accordion__body {
+  background: #fff;
+}
+.lesson-form__save {
+  border-top: 2px solid #a8ccdf;
+  margin-top: 32px;
+  padding-top: 20px;
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  align-items: center;
+  color: #436373;
+  font-size: 0.9rem;
+}
+.lesson-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.lesson-form__preview {
+  border-top: 1px solid #bfd9e5;
+  margin-top: 18px;
+}
+.lesson-question-editor {
+  border: 1px solid #b3d3e3;
+  padding: 18px;
+  border-radius: 8px;
+  margin-bottom: 24px;
+  min-width: 0;
+}
+.lesson-question-editor legend {
+  padding: 0 8px;
+  color: #006494;
+  font-weight: 800;
+}
+.lesson-question-editor p {
+  color: #496778;
+  margin: 12px 0;
+  font-size: 0.9rem;
+}
+.lesson-question-editor__choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.lesson-question-editor__choice > input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #006494;
+}
+.lesson-question-editor .lesson-form__actions {
+  margin-top: 16px;
+}
+@media (max-width: 650px) {
+  .lesson-form__basics {
+    padding: 18px;
+  }
+  .lesson-form__objective {
+    flex-wrap: wrap;
+  }
+  .lesson-form__objective input {
+    flex-basis: 100%;
+  }
+  .lesson-form__save {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lesson-form__save .lesson-form__actions {
+    justify-content: flex-end;
+  }
+  .lesson-question-editor {
+    padding: 12px;
+  }
+  .lesson-question-editor__choice {
+    gap: 7px;
+  }
+}
+
+/* Authoring chrome is distinct from the student page, which retains its own spacing. */
+.lesson-author-page .learning-page__header {
+  position: relative;
+  padding: 28px 30px;
+  border: 1px solid #c4deec;
+  border-left: 5px solid #0582ca;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 18px #00355408;
+  margin: 20px 0 24px;
+}
+.lesson-author-page .learning-page__header h1 {
+  margin-top: 8px;
+}
+.lesson-author-page .learning-eyebrow {
+  display: inline-block;
+  background: #e9f6ff;
+  border: 1px solid #bce1f4;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+}
+.lesson-form__view-controls {
+  padding: 5px;
+  background: #e9f2f9;
+  border: 1px solid #c4dbe9;
+  border-radius: 10px;
+}
+.lesson-form__view-controls button {
+  border-radius: 7px;
+}
+.lesson-form__view-controls button[aria-pressed="true"] {
+  box-shadow: 0 2px 6px #00355424;
+}
+.lesson-form__basics {
+  background: #fff;
+  border: 1px solid #c5dce8;
+  border-radius: 14px;
+  padding: 28px;
+  box-shadow: 0 4px 20px #00355408;
+}
+.lesson-form__kicker {
+  color: #0582ca;
+  font-size: 0.65rem;
+  font-weight: 850;
+  letter-spacing: 0.15em;
+  margin-bottom: 7px;
+}
+.lesson-form__basics h2 {
+  margin-bottom: 6px;
+  font-size: 1.4rem;
+}
+.lesson-form__intro {
+  color: #547185;
+  font-size: 0.85rem;
+  margin-bottom: 24px;
+  line-height: 1.6;
+}
+.lesson-form__field input,
+.lesson-form__field textarea,
+.lesson-form__objective input {
+  background: #fbfdff;
+  border-radius: 8px;
+  padding: 12px 14px;
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s;
+}
+.lesson-form__field input:focus,
+.lesson-form__field textarea:focus,
+.lesson-form__objective input:focus {
+  background: #fff;
+  box-shadow: 0 0 0 3px #00a6fb14;
+}
+.lesson-form__objectives {
+  padding-top: 18px;
+  border-top: 1px solid #e2edf4;
+}
+.lesson-form__objectives legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 10px;
+}
+.lesson-form__objective {
+  clear: both;
+}
+.lesson-form__section {
+  padding: 0;
+}
+.lesson-form__toggle {
+  background: #fff;
+  border: 1px solid #c4dce9;
+  border-radius: 9px;
+  padding: 12px 16px;
+  width: 100%;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+  box-shadow: 0 2px 8px #00355404;
+}
+.lesson-form__toggle:has(input:checked) {
+  background: #eaf6fd;
+  border-color: #8ac7e6;
+}
+.lesson-form .lesson-accordion {
+  border: 1px solid #b7d4e5;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 16px #00355407;
+}
+.lesson-form .lesson-accordion__summary {
+  border-radius: 11px;
+}
+.lesson-form .lesson-accordion[open] > .lesson-accordion__summary {
+  border-radius: 11px 11px 0 0;
+}
+.lesson-form .lesson-accordion__body {
+  border-radius: 0 0 12px 12px;
+}
+.lesson-form__save {
+  padding: 20px 24px;
+  border: 1px solid #c0d9e7;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 4px 18px #00355409;
+}
+.lesson-author-page--preview {
+  padding-left: 0;
+  padding-right: 0;
+}
+.lesson-author-page--preview > .learning-container {
+  padding-left: 24px;
+  padding-right: 24px;
+}
+.lesson-form__preview {
+  min-height: 0;
+  margin-top: 24px;
+  border-top: 0;
+}
+@media (max-width: 650px) {
+  .lesson-author-page .learning-page__header {
+    padding: 24px 20px;
+  }
+  .lesson-form__basics {
+    padding: 20px;
+  }
+  .lesson-form__save {
+    padding: 18px;
+  }
+  .lesson-author-page--preview > .learning-container {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+/* Dropdowns reuse lesson colors even though the surrounding page is an authoring form. */
+.lesson-author-page {
+  --lesson-bright: #00a6fb;
+  --lesson-blue: #0582ca;
+  --lesson-primary: #006494;
+  --lesson-navy: #003554;
+  --lesson-ink: #051923;
+  --lesson-white: #fff;
+  --lesson-border: rgba(0, 100, 148, 0.2);
+  --lesson-tint: rgba(0, 166, 251, 0.09);
+}
+.lesson-form .lesson-accordion__icon {
+  border-radius: 9px;
+}
+.lesson-form .lesson-accordion__arrow {
+  border-radius: 7px;
+}
+
+/* Finish actions share height and padding while each label determines its width. */
+.lesson-author-page
+  .lesson-form__save
+  .lesson-form__actions
+  > .learning-button {
+  width: auto;
+  height: 40px;
+  padding: 0 14px;
+  font-size: 0.9rem;
+}
+.lesson-form__view-controls button:hover:not([aria-pressed="true"]) {
+  background: #006494;
+  color: #fff;
+}

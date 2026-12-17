@@ -1,0 +1,38 @@
+.dashboard-app .course-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  transition: transform .15s, box-shadow .15s;
+}
+.dashboard-app .course-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(22, 22, 29, 0.08); }
+
+.dashboard-app .course-card .card-rating { margin: 6px 0 2px; min-height: 20px; }
+.dashboard-app .course-card--clickable { cursor: pointer; }
+.dashboard-app .course-card--clickable:focus-visible { outline: 2px solid var(--primary, #00A6FB); outline-offset: 2px; }
+
+.dashboard-app .thumb {
+  height: 140px; margin: 8px; border-radius: 10px;
+  position: relative;
+  display: grid; place-items: center;
+  overflow: hidden;
+}
+.dashboard-app .thumb::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at 80% 20%, rgba(255,255,255,.35), transparent 50%);
+}
+.dashboard-app .thumb-letter { font-size: 56px; font-weight: 700; color: rgba(255,255,255,.85); position: relative; }
+
+.dashboard-app .card-body { padding: 6px 14px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.dashboard-app .category { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.dashboard-app .card-title { font-size: 15px; font-weight: 600; margin: 0; line-height: 1.35; min-height: 2.7em; }
+.dashboard-app .meta { display: flex; gap: 12px; font-size: 12px; color: var(--muted); }
+.dashboard-app .meta span { display: inline-flex; align-items: center; gap: 4px; }
+.dashboard-app .card-row { display: flex; align-items: center; justify-content: space-between; margin: auto 0 4px; }
+.dashboard-app .instructor { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.dashboard-app .dates { margin: 0; font-size: 12px; color: var(--muted); }
+.dashboard-app .status { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
+.dashboard-app .status.is-active { background: #dcfce7; color: #15803d; }
+.dashboard-app .status.is-inactive { background: #f1f1f4; color: var(--muted); }

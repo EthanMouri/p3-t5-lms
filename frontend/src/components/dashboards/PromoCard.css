@@ -1,0 +1,15 @@
+.dashboard-app .promo-card {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: flex-start; gap: 8px;
+  background: linear-gradient(170deg, var(--primary-soft), var(--surface) 60%);
+}
+.dashboard-app .promo-card h3 { margin: 8px 0 0; font-size: 16px; }
+.dashboard-app .promo-card p { margin: 0 0 8px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.dashboard-app .promo-art { display: flex; gap: 6px; }
+.dashboard-app .promo-art span { width: 34px; height: 44px; border-radius: 8px; background: var(--primary); opacity: .25; }
+.dashboard-app .promo-art span:nth-child(2) { opacity: .5; transform: translateY(-6px); }
+.dashboard-app .promo-art span:nth-child(3) { opacity: .85; }

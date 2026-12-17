@@ -1,0 +1,11 @@
+.dashboard-app .pagination { display: flex; align-items: center; gap: 4px; }
+.dashboard-app .page-btn {
+  min-width: 34px; height: 34px; padding: 0 8px;
+  border-radius: 8px;
+  display: grid; place-items: center;
+  font-size: 13px; color: #3d3d4a;
+}
+.dashboard-app .page-btn:hover:not(:disabled) { background: var(--surface); color: #000000}
+.dashboard-app .page-btn.is-active { background: var(--primary); color: #fff; font-weight: 600; }
+.dashboard-app .page-btn:disabled { opacity: .35; cursor: default; }
+.dashboard-app .page-gap { padding: 0 6px; color: var(--muted); }

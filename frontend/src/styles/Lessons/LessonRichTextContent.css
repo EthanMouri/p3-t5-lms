@@ -1,0 +1,177 @@
+/* Shared document styles. Step 2 will also use these in the student renderer. */
+.lesson-rich-content {
+  color: #051923;
+  font-size: 1rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.lesson-rich-content > :first-child {
+  margin-top: 0;
+}
+.lesson-rich-content > :last-child {
+  margin-bottom: 0;
+}
+.lesson-rich-content p {
+  margin: 0 0 1rem;
+}
+.lesson-rich-content h2 {
+  margin: 2rem 0 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 2px solid #00a6fb;
+  color: #006494;
+  font-size: 1.65rem;
+  font-weight: 750;
+  line-height: 1.35;
+}
+.lesson-rich-content h3 {
+  margin: 1.5rem 0 0.75rem;
+  color: #003554;
+  font-size: 1.2rem;
+  font-weight: 750;
+  line-height: 1.4;
+}
+.lesson-rich-content strong {
+  font-weight: 750;
+}
+.lesson-rich-content em {
+  font-style: italic;
+}
+.lesson-rich-content s {
+  text-decoration: line-through;
+}
+.lesson-rich-content u {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.lesson-rich-content ul,
+.lesson-rich-content ol {
+  margin: 0 0 1rem;
+  padding-left: 1.65rem;
+}
+.lesson-rich-content ul {
+  list-style: disc;
+}
+.lesson-rich-content ol {
+  list-style: decimal;
+}
+.lesson-rich-content li {
+  padding-left: 0.3rem;
+  margin: 0.4rem 0;
+}
+.lesson-rich-content li p {
+  margin: 0;
+}
+.lesson-rich-content a {
+  color: #006494;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.lesson-rich-content a:hover {
+  color: #003554;
+}
+.lesson-rich-content blockquote {
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  border-left: 4px solid #0582ca;
+  background: #eef8fd;
+  color: #003554;
+}
+.lesson-rich-content blockquote > :last-child {
+  margin-bottom: 0;
+}
+.lesson-rich-content :not(pre) > code {
+  padding: 0.15rem 0.35rem;
+  border: 1px solid #c9e3f0;
+  border-radius: 3px;
+  background: #eef8fd;
+  color: #003554;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.88em;
+}
+.lesson-rich-content pre {
+  margin: 1.25rem 0;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid #b5d8ea;
+  border-left: 4px solid #0582ca;
+  background: #f3f8fb;
+  color: #051923;
+  overflow-x: auto;
+  white-space: pre;
+  tab-size: 4;
+}
+.lesson-rich-content pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.88em;
+  line-height: 1.75;
+}
+.lesson-rich-content .tableWrapper {
+  margin: 1.25rem 0;
+  overflow-x: auto;
+}
+.lesson-rich-content table {
+  width: 100%;
+  margin: 1.25rem 0;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.lesson-rich-content td,
+.lesson-rich-content th {
+  position: relative;
+  min-width: 4rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #b5d8ea;
+  vertical-align: top;
+  text-align: left;
+}
+.lesson-rich-content th {
+  background: #003554;
+  color: #fff;
+  font-weight: 700;
+}
+.lesson-rich-content tr:nth-child(odd) td {
+  background: #f2f9fd;
+}
+.lesson-rich-content td > :last-child,
+.lesson-rich-content th > :last-child {
+  margin-bottom: 0;
+}
+.lesson-rich-content .selectedCell::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  content: "";
+  pointer-events: none;
+  background: #00a6fb26;
+}
+.lesson-rich-content img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 460px;
+  margin: 1.5rem auto;
+  object-fit: contain;
+}
+.lesson-rich-content img.ProseMirror-selectednode {
+  outline: 3px solid #0582ca;
+  outline-offset: 4px;
+}
+.lesson-rich-content hr {
+  margin: 1.75rem 0;
+  border: 0;
+  border-top: 2px solid #c9e3f0;
+}
+@media (max-width: 640px) {
+  .lesson-rich-content h2 {
+    font-size: 1.35rem;
+  }
+  .lesson-rich-content td,
+  .lesson-rich-content th {
+    padding: 0.45rem;
+    font-size: 0.88rem;
+  }
+}

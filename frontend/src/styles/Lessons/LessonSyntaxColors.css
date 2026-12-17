@@ -1,0 +1,34 @@
+/* Colors shared by editable and student content; tokens are temporary display spans. */
+@import "prismjs/themes/prism.css";
+
+.lesson-rich-content .token.keyword {
+  color: #7c3aed;
+}
+.lesson-rich-content .token.string,
+.lesson-rich-content .token.char {
+  color: #0f766e;
+}
+.lesson-rich-content .token.number,
+.lesson-rich-content .token.boolean {
+  color: #c2410c;
+}
+.lesson-rich-content .token.class-name {
+  color: #006494;
+}
+.lesson-rich-content .token.function {
+  color: #9a3412;
+}
+.lesson-rich-content .token.comment {
+  color: #64748b;
+  font-style: italic;
+}
+.lesson-rich-content .token {
+  text-shadow: none;
+}
+.lesson-rich-content :not(pre) > code {
+  font-weight: 750;
+  white-space: break-spaces;
+}
+.lesson-rich-content :not(pre) > code .token {
+  font-weight: inherit;
+}

@@ -1,0 +1,214 @@
+Total 6 teams
+Each team consist of 6 members
+6 modules in p2.
+One module per member. Every team is going to deliver all 6 modules. 
+Every module contains frontend/backend
+Sprint1 - focus frontend
+sprint2 - focus backend
+
+Today and tomorrow - initial environment setup. 
+6 private GitHub repo (1 per each team) - Add all team members in respective GitHub repo and add me as collaborator. [syskantechnosoft] 
+
+
+TDD approach
+Expected Code coverage is above 95% (Overall)
+Swagger (API Documentation)
+React vite based application. (ATOM, molecule, window, page design pattern) 
+Single Spring boot application with 6 different modules. 
+4 Environments dev, test, stage  & prod
+schema.sql & data-dev.sql,data-test.sql, data-stage.sql, data-prod.sql 
+application.properties/yml (each env will have env-specific property file)
+GitHub branches - main/master (Entire application code), develop, feature-m1, feature-m2 … feature-m6
+
+GitHub repo naming convention - p2-<team-no>-lms (p2-t1-lms)
+
+Functionality of the project for each team remains same, but implementations differ. 
+
+DB design 
+GitHub repo creation
+Sprint planning for Sprint 1 (Front end) 
+planning, dev, testing (unit, integration), delivery (delivering to PO [Product Owner])
+Assumptions, Exception
+Security config, Global Exception handling, packaging structure, naming-conventions, logging
+controller, repository (DAO), service, model,    config,exceptions,dto,enums,  util, etc.,
+
+Front End (ATOMIC Design) 
+Atomic Design is a methodology created by Brad Frost that organizes React components into five distinct hierarchical levels. This approach builds scalable, reusable user interfaces from the smallest building blocks up to complete screens.
+
+The Five Stages of Atomic Design
+
+text
+  [Atoms] ──▶ [Molecules] ──▶ [Organisms] ──▶ [Templates] ──▶ [Pages]
+  (Button)    (Search Bar)      (Header)      (Wireframe)    (Live View)
+Use code with caution.
+
+Level	Definition	React Examples	State & Data Rules
+Atoms	Basic HTML tags or smallest indivisible UI elements.	Button, Input, Label, Icon, Badge	Completely stateless and pure. Controlled purely via props.
+Molecules	Simple groups of two or more atoms functioning together as a unit.	SearchField (Input + Button), FormGroup (Label + Input + Error)	Mostly stateless. Handles basic local UI interactions like focus or input toggle.
+Organisms	Complex UI sections composed of molecules, atoms, and other organisms.	Navbar, ProductCard, LoginForm, Footer	Can contain localized UI state (e.g., dropdown open/close) and form validation.
+Templates	Page-level structural layouts that arrange organisms into a grid or skeleton.	DashboardLayout, AuthLayout, TwoColumnLayout	Defines responsive layout and slot placement. Receives components as props/children.
+Pages	Specific instances of templates populated with real data, routing, and API calls.	HomePage, UserProfilePage, CheckoutPage	Connects to global state, fetches API data, and passes real content down.
+
+
+Recommended Folder Structure
+
+Organizing your src/ directory around Atomic Design makes components easy to locate and test.
+text
+src/
+├── components/
+│   ├── atoms/
+│   │   ├── Button/
+│   │   │   ├── Button.tsx
+│   │   │   └── Button.module.css
+│   │   └── Input/
+│   ├── molecules/
+│   │   └── SearchBar/
+│   ├── organisms/
+│   │   └── Header/
+│   └── templates/
+│       └── MainLayout/
+├── pages/
+│   └── HomePage.tsx
+└── App.tsx
+Use code with caution.
+
+Practical React Example
+
+Here is how a search feature scales from an atom up to a complete page.
+
+1. Atoms (Button.tsx & Input.tsx)
+
+Atoms accept standard props and handle no business logic.
+tsx
+// components/atoms/Input.tsx
+export const Input = ({ value, onChange, placeholder }: React.InputHTMLAttributes<HTMLInputElement>) => (
+  <input className="border p-2 rounded" value={value} onChange={onChange} placeholder={placeholder} />
+);
+
+// components/atoms/Button.tsx
+export const Button = ({ children, onClick }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+  <button className="bg-blue-600 text-white px-4 py-2 rounded" onClick={onClick}>
+    {children}
+  </button>
+);
+Use code with caution.
+
+2. Molecule (SearchBar.tsx)
+
+Combines the Input and Button atoms into a single functional search unit.
+tsx
+// components/molecules/SearchBar.tsx
+import { useState } from 'react';
+import { Input } from '../atoms/Input';
+import { Button } from '../atoms/Button';
+
+interface SearchBarProps {
+  onSearch: (query: string) => void;
+}
+
+export const SearchBar = ({ onSearch }: SearchBarProps) => {
+  const [query, setQuery] = useState('');
+
+  return (
+    <div className="flex gap-2">
+      <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search..." />
+      <Button onClick={() => onSearch(query)}>Search</Button>
+    </div>
+  );
+};
+Use code with caution.
+
+3. Organism (Header.tsx)
+
+Combines a logo atom, navigation links, and the SearchBar molecule.
+tsx
+// components/organisms/Header.tsx
+import { SearchBar } from '../molecules/SearchBar';
+
+interface HeaderProps {
+  onSearch: (query: string) => void;
+}
+
+export const Header = ({ onSearch }: HeaderProps) => (
+  <header className="flex justify-between items-center p-4 border-b">
+    <h1 className="font-bold text-xl">BrandLogo</h1>
+    <SearchBar onSearch={onSearch} />
+  </header>
+);
+Use code with caution.
+
+4. Template (MainLayout.tsx)
+
+Establishes the structural layout without knowing what specific data is inside.
+tsx
+// components/templates/MainLayout.tsx
+interface MainLayoutProps {
+  header: React.ReactNode;
+  children: React.ReactNode;
+}
+
+export const MainLayout = ({ header, children }: MainLayoutProps) => (
+  <div className="min-h-screen flex flex-col">
+    {header}
+    <main className="flex-1 p-6 max-w-4xl mx-auto">{children}</main>
+  </div>
+);
+Use code with caution.
+
+5. Page (ProductPage.tsx)
+
+Fetches real data, manages application state, and injects everything into the template.
+tsx
+// pages/ProductPage.tsx
+import { useState } from 'react';
+import { MainLayout } from '../components/templates/MainLayout';
+import { Header } from '../components/organisms/Header';
+
+export const ProductPage = () => {
+  const [results, setResults] = useState<string[]>([]);
+
+  const handleSearch = (query: string) => {
+    // Perform API call or filter state here
+    setResults([`Result for "${query}"`]);
+  };
+
+  return (
+    <MainLayout header={<Header onSearch={handleSearch} />}>
+      <h2 className="text-lg font-semibold mb-4">Products</h2>
+      <ul>
+        {results.map((item, idx) => <li key={idx}>{item}</li>)}
+      </ul>
+    </MainLayout>
+  );
+};
+Use code with caution.
+
+Best Practices for React Applications
+
+• Keep Data Flowing Down: Avoid fetching API data inside atoms or molecules. Fetch data at the Page (or smart Organism) level and pass it down via props.
+• Avoid Over-Engineering: If a component is only ever used in one place and doesn't fit neatly into a molecule or organism, keep it local to that feature until reuse is actually needed.
+• Pair with Storybook: Atomic Design works best when documented in tools like Storybook, allowing teams to view and test atoms and molecules in isolation.
+
+
+Step 1: Create GitHub Private repo (One per team), add readme.md and .gitignore (java) file
+Step 2: add collaborators (All team members and syskantechnosoft)
+
+
+Agile Practices
+1) Daily Standup (everyday) - Scrum Master & Scrum Team (optional : product owner) - 5 minutes every day (before starting the project work)
+
+  What have you completed yesterday?
+  What will you complete today?
+  Any roadblocks?
+
+2) Daily retro (retrospective) - 5 minutes everyday before closing the day.
+  What went well?
+  What went wrong?
+  Any suggestions for improvement.
+
+3) Sprint planning (User story prioritization - assigning stories) - user story complexity estimation (T-shirt size, small, medium, large, extra large) - Story point (Fibonacci number) - Before starting each sprint.
+
+4) Sprint demo & Sprint Retro (At the end of each sprint) 
+  Product show-case (demo) - MVP (Minimum viable product) 
+
+

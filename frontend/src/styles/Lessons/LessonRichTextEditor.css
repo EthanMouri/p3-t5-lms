@@ -1,0 +1,359 @@
+/* Editor controls are separate from the document styling and scoped to this feature. */
+.lesson-editor {
+  min-width: 0;
+  border: 3px solid #006494;
+  border-radius: 12px;
+  overflow: hidden;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+  background: #fff;
+}
+.lesson-editor *,
+.lesson-editor *::before,
+.lesson-editor *::after {
+  box-sizing: border-box;
+}
+.lesson-editor__toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.65rem;
+  border-bottom: 1px solid #c9e3f0;
+  background: #eef8fd;
+}
+.lesson-editor__tool-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  padding-right: 0.5rem;
+  border-right: 1px solid #b5d8ea;
+}
+.lesson-editor__tool-group:last-child {
+  border-right: 0;
+  padding-right: 0;
+}
+.lesson-editor__tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.2rem;
+  min-height: 2.2rem;
+  padding: 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #003554;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lesson-editor__tool:hover:not(:disabled) {
+  border-color: #91c7e4;
+  background: #d8effb;
+}
+.lesson-editor__tool[aria-pressed="true"],
+.lesson-editor__tool[aria-pressed="true"]:hover {
+  border-color: #006494;
+  background: #006494;
+  color: #fff;
+}
+.lesson-editor__tool:disabled {
+  color: #64748b;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.lesson-editor__select-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  color: #003554;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+.lesson-editor__select-label select {
+  min-height: 2.2rem;
+  max-width: 100%;
+  padding: 0.4rem 2.25rem 0.4rem 0.7rem;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23003554' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 0.85rem;
+  border: 1px solid #a9cfe3;
+  border-radius: 5px;
+  background-color: #fff;
+  color: #051923;
+  font: inherit;
+  font-size: 0.8rem;
+}
+.lesson-editor__select-label select:disabled {
+  opacity: 0.6;
+}
+.lesson-editor__context-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid #b5d8ea;
+  background: #e5f3fb;
+}
+.lesson-editor__context-tools p {
+  margin: 0;
+  color: #355568;
+  font-size: 0.75rem;
+}
+.lesson-editor__context-title {
+  color: #003554;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+.lesson-editor__context-tools button {
+  padding: 0.35rem 0.55rem;
+  border: 1px solid #a9cfe3;
+  border-radius: 3px;
+  background: #fff;
+  color: #003554;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.lesson-editor__context-tools button:hover {
+  background: #d8effb;
+}
+.lesson-editor__document {
+  min-height: 30rem;
+  padding: 2rem;
+  outline: none;
+  overflow-x: auto;
+}
+.lesson-editor__document:focus {
+  outline: none;
+}
+.lesson-editor:focus-within {
+  border-color: #0582ca;
+  box-shadow:
+    0 0 0 4px #00a6fb26,
+    0 5px 18px #0035540c;
+}
+
+.lesson-editor__insert-panel {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-bottom: 1px solid #a9cfe3;
+  background: #f2f9fd;
+}
+.lesson-editor__field {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.lesson-editor__field label {
+  color: #003554;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.lesson-editor__field input {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #91bcd3;
+  border-radius: 3px;
+  background: #fff;
+  color: #051923;
+  font: inherit;
+  font-size: 0.85rem;
+}
+.lesson-editor__panel-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.lesson-editor__panel-note,
+.lesson-editor__error {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+.lesson-editor__panel-note {
+  color: #355568;
+}
+.lesson-editor__error {
+  color: #b91c1c;
+  font-weight: 650;
+}
+.lesson-editor__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid #006494;
+  border-radius: 4px;
+  background: #006494;
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.lesson-editor__action:hover:not(:disabled) {
+  border-color: #003554;
+  background: #003554;
+}
+.lesson-editor__action--secondary {
+  background: #fff;
+  color: #006494;
+}
+.lesson-editor__action--secondary:hover:not(:disabled) {
+  background: #eef8fd;
+  color: #003554;
+}
+.lesson-editor__action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.lesson-editor button:focus-visible,
+.lesson-editor input:focus-visible,
+.lesson-editor select:focus-visible,
+.lesson-editor__action:focus-visible {
+  outline: 2px solid #0582ca;
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .lesson-editor__document {
+    padding: 1.1rem;
+  }
+  .lesson-editor__toolbar {
+    gap: 0.5rem 0.25rem;
+    padding: 0.5rem;
+  }
+  .lesson-editor__tool {
+    min-width: 2.4rem;
+    min-height: 2.4rem;
+  }
+  .lesson-editor__select-label {
+    font-size: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-editor {
+    transition: none;
+  }
+}
+
+/* Keep one formatting row. Overflow groups stay measured, but are hidden and inert. */
+.lesson-editor__toolbar {
+  display: block;
+  position: relative;
+  z-index: 3;
+  padding: 0.5rem 0.6rem;
+}
+.lesson-toolbar-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  position: relative;
+}
+.lesson-toolbar-group {
+  flex: 0 0 auto;
+  width: max-content;
+}
+.lesson-toolbar-group--measuring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.lesson-editor__tool-group {
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding-right: 6px;
+}
+.lesson-editor__select-label {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.lesson-toolbar-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.lesson-editor__select-label select {
+  min-width: 118px;
+  max-width: 150px;
+}
+.lesson-editor__tool {
+  min-width: 32px;
+  min-height: 36px;
+}
+.lesson-toolbar-more {
+  flex-shrink: 0;
+  width: 38px;
+  margin-left: auto;
+  border: 1px solid #accfe2;
+  background: #fff;
+}
+.lesson-toolbar-menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 9px);
+  right: 0;
+  width: max-content;
+  max-width: 100%;
+  min-width: 220px;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #a6cadf;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px #00355428;
+}
+.lesson-toolbar-menu__group {
+  padding: 8px 2px;
+}
+.lesson-toolbar-menu__group + .lesson-toolbar-menu__group {
+  border-top: 1px solid #e0edf5;
+}
+.lesson-toolbar-menu .lesson-editor__tool-group {
+  border: 0;
+  padding: 0;
+}
+.lesson-toolbar-menu .lesson-editor__select-label select {
+  max-width: 100%;
+}
+
+/* Outline/tinted toolbar actions use the same solid hover treatment as page buttons. */
+.lesson-editor__tool:hover:not(:disabled),
+.lesson-editor__context-tools button:hover,
+.lesson-editor__action--secondary:hover:not(:disabled) {
+  background: #006494;
+  border-color: #006494;
+  color: #fff;
+}
+.lesson-editor__action--danger {
+  background: #fff3f3;
+  border-color: #efbdc4;
+  color: #a61b30;
+}
+.lesson-editor__action--danger:hover:not(:disabled) {
+  background: #a61b30;
+  border-color: #a61b30;
+  color: #fff;
+}

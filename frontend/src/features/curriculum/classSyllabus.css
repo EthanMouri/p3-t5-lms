@@ -1,0 +1,116 @@
+/* Class view — styled with the dashboard theme tokens (styles/dashboard-theme.css)
+   so the palette, radii, and shadows match the rest of the app. */
+
+.syllabus-page { max-width: 1100px; }
+.syllabus-subtitle,
+.syllabus-note { color: #5b6472; }
+.syllabus-note { font-size: .85rem; margin: 0 0 10px; }
+
+.syllabus-list-head h1,
+.syllabus-head h1 { margin-bottom: 4px; }
+
+/* Class picker grid */
+.syllabus-class-grid {
+  list-style: none; padding: 0; margin: 16px 0 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px;
+}
+.syllabus-class-card {
+  display: block; padding: 16px;
+  border-radius: var(--radius); background: var(--surface);
+  border: 1px solid var(--border); box-shadow: var(--shadow);
+  text-decoration: none; color: inherit;
+  transition: box-shadow .15s ease, transform .15s ease, border-color .15s ease;
+}
+.syllabus-class-card:hover {
+  border-color: var(--primary);
+  box-shadow: 0 6px 20px rgba(5, 25, 35, .12);
+  transform: translateY(-2px);
+}
+.syllabus-class-card h2 { font-size: 1.05rem; margin: 6px 0; }
+.syllabus-class-card p { color: #5b6472; font-size: .85rem; margin: 0; }
+.syllabus-class-cat {
+  font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+}
+
+/* Syllabus detail header */
+.syllabus-head {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+  margin: 12px 0 20px;
+}
+.syllabus-head > div:first-child { flex: 1; }
+.syllabus-head p { color: #3d4452; max-width: 70ch; }
+.syllabus-head-actions {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0;
+}
+.syllabus-enroll-msg { color: #0f7a4d; font-size: .85rem; margin: 0; }
+
+/* Two-column lessons / assignments */
+.syllabus-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media (max-width: 820px) { .syllabus-cols { grid-template-columns: 1fr; } }
+
+.syllabus-section-title {
+  display: flex; align-items: center; gap: 8px; font-size: 1.1rem; margin: 0 0 10px;
+}
+.syllabus-badge {
+  font-size: .75rem; font-weight: 600; color: var(--dark);
+  background: var(--primary-soft); border-radius: 999px; padding: 2px 10px;
+}
+
+.syllabus-rows { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.syllabus-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.syllabus-row-title { flex: 1; font-weight: 500; }
+.syllabus-row-meta { color: #5b6472; font-size: .8rem; white-space: nowrap; }
+
+.syllabus-step {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  color: #fff; font-size: .8rem; font-weight: 700; flex-shrink: 0;
+}
+.syllabus-tag {
+  font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em;
+  border-radius: 6px; padding: 3px 8px; color: #fff; flex-shrink: 0;
+}
+.tag-quiz { background: var(--primary); }
+.tag-lab { background: #0f7a4d; }
+.tag-project { background: var(--dark); }
+.tag-essay { background: #c2410c; }
+
+.syllabus-reviews { margin-top: 28px; }
+
+/* Audience preview toggle (demo stand-in for auth + enrollment) */
+.syllabus-preview-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  margin: 12px 0 4px; padding: 8px 10px;
+  border: 1px dashed var(--border); border-radius: var(--radius-sm); background: var(--bg);
+}
+.syllabus-preview-label {
+  font-size: .7rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .04em; color: #7a828f; margin-right: 4px;
+}
+.syllabus-preview-btn {
+  font-size: .8rem; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  transition: border-color .15s, color .15s, background .15s;
+}
+.syllabus-preview-btn:hover { border-color: var(--primary); color: var(--primary); }
+.syllabus-preview-btn.is-active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* Per-viewer pills */
+.syllabus-pill {
+  font-size: .8rem; font-weight: 600; border-radius: 999px; padding: 5px 12px; white-space: nowrap;
+}
+.syllabus-pill.is-enrolled { background: #d7f5e3; color: #0f7a4d; }
+.syllabus-pill.is-owner { background: var(--primary-soft); color: var(--dark); }
+.syllabus-pill.is-muted { background: var(--bg); color: #5b6472; }
+
+/* Instructor tools bar (owner view) */
+.syllabus-manage {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin: 0 0 20px; padding: 10px 14px;
+  border-radius: var(--radius-sm); background: var(--bg); border: 1px solid var(--primary-soft);
+}
+.syllabus-manage-label {
+  font-size: .75rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .04em; color: var(--muted);
+}
+
+.syllabus-review-write { margin-bottom: 16px; }
