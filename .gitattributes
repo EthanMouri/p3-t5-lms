@@ -1,0 +1,7 @@
+
+# Merge these rules into the root .gitattributes (do not replace existing rules).
+infrastructure/**/*.sh text eol=lf
+infrastructure/**/*.sql text eol=lf
+infrastructure/**/*.js text eol=lf
+infrastructure/**/Dockerfile text eol=lf
+scripts/*.sh text eol=lf

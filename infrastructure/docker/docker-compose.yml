@@ -17,7 +17,9 @@ services:
     ports:
       - "127.0.0.1:3307:3306"
     volumes:
-    - mysql-data:/var/lib/mysql
+      - mysql-data:/var/lib/mysql
+    networks:
+      - development-network
     healthcheck:
       test:
         - CMD-SHELL
@@ -25,14 +27,17 @@ services:
           MYSQL_PWD="$${MYSQL_IDENTITY_SERVICE_PASSWORD}"
           mysql --protocol=TCP --host=127.0.0.1
           --user=identity_service --database=identity_db
-          --execute="SELECT 1;"
+          --execute="SELECT COUNT(*) FROM users;"
       interval: 10s
-      timeout: 5s
-      retries: 15
-      start_period: 30s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
 
   mongodb:
-    image: mongo:8.0
+    build:
+      context: ../mongodb
+      dockerfile: Dockerfile
+    image: project3-learning-management-system-mongodb:8.0
     environment:
       MONGO_INITDB_ROOT_USERNAME: database_administrator
       MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_ROOT_PASSWORD:?Password required}
@@ -42,7 +47,8 @@ services:
       - "127.0.0.1:27019:27017"
     volumes:
       - mongodb-data:/data/db
-      - ../mongodb/initialize-content-database.js:/docker-entrypoint-initdb.d/initialize-content-database.js:ro
+    networks:
+      - development-network
     healthcheck:
       test:
         - CMD-SHELL
@@ -54,13 +60,13 @@ services:
           --eval 'quit(db.getSiblingDB("content_db").getCollectionNames().includes("lessons_mongo") ? 0 : 1)'
       interval: 10s
       timeout: 10s
-      retries: 15
-      start_period: 30s
+      retries: 30
+      start_period: 60s
 
 volumes:
   mysql-data:
   mongodb-data:
 
 networks:
-  default:
+  development-network:
     name: project3-learning-management-system-network
