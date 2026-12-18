@@ -37,4 +37,8 @@ docker compose up --build -d --wait
 # Display the container status.
 docker compose ps
 
+# Provision local authentication keys and Kafka topics without changing database data.
+cd "$repository_directory"
+java scripts/DevelopmentAuthentication.java generate "$repository_directory/.local-development/authentication"
+bash infrastructure/kafka/create-development-topics.sh
 echo "Development environment is ready."

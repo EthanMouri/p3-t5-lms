@@ -5,3 +5,7 @@ infrastructure/**/*.sql text eol=lf
 infrastructure/**/*.js text eol=lf
 infrastructure/**/Dockerfile text eol=lf
 scripts/*.sh text eol=lf
+
+mvnw text eol=lf
+mvnw.cmd text eol=crlf
+*.java text eol=lf
