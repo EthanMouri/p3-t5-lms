@@ -1,210 +1,153 @@
-# p2-team5-lms
+# Project 3 — Learning Management System
 
-## Team Members
-- Sam Kauffman
-- Taylor Brannon
-- Nicholas Castelluzzo
-- Ethan Mouri
-- Krishna Shivkumar
-- Ryan Chan
+Team 5: Sam Kauffman, Taylor Brannon, Nicholas Castelluzzo, Ethan Mouri, Krishna Shivkumar, Ryan Chan.
 
-## Setup Instructions
+A local microservices migration of Project 2. Each teammate runs their own independent environment; no cloud account or paid hosting is required. The original frontend structure is retained. Business logic is migrated by the six service owners.
 
-### Prerequisites
+## Prerequisites
 
-- JDK 25
-- Maven (the project includes Maven Wrapper, so a separate Maven installation is not required)
-- Node.js and npm
-- MySQL Server and MySQL Workbench
-- MongoDB and `mongosh`
-- Git
+- Git and a GitHub account with access to this repository.
+- JDK 25 (check with java -version).
+- Docker Desktop or Docker Engine with Docker Compose v2. Allocate sufficient memory for MySQL, MongoDB and Kafka; 16 GB system RAM is recommended when running the entire stack.
+- Node.js and npm compatible with the original frontend lockfile. Use the same Node version your team used in Project 2.
+- Bash and curl (macOS/Linux terminal or Git Bash on Windows). All commands below use Bash.
+- Maven 3.10.1 is supplied by the Maven Wrapper; no separate Maven installation is required.
 
-### 1. Clone the Repository
+## First-time installation and verification
 
-```bash
-git clone https://github.com/ttbr225/p2-t5-lms.git
-cd p2-t5-lms
-```
+### 1. Clone the repository
 
-### 2. Set Up MySQL
+    git clone https://github.com/EthanMouri/p3-t5-lms.git
+    cd p3-t5-lms
 
-1. Start MySQL Server.
-2. Open MySQL Workbench.
-3. Open `SQL/initial_sql_setup.sql`.
-4. Run the script in MySQL Workbench.
-5. Keep the database name, username, and password created or selected by the script for the backend environment configuration.
+If you already cloned the repository, use your existing local working copy on the appropriate branch.
 
-Do not run the setup script through the backend; execute it directly in MySQL Workbench.
+### 2. Start the Docker dependencies
 
-### 3. Set Up MongoDB
+Start Docker first. From the repository root:
 
-Install **MongoDB Community Server** and **MongoDB Shell (`mongosh`)**. Compass is optional and does not replace the server.
+    bash scripts/start-development-environment.sh
 
-Run the following commands from the repository root—the folder containing `backend`, `frontend`, `SQL`, and `NoSQL`.
+On the first run, this creates infrastructure/docker/.env with blank database password variables and exits. Open that file and enter your own nonempty passwords for all eight variables. Do not copy another teammate's passwords. The .env file is ignored by Git.
 
-#### Start the server
+Run the same command again:
 
-**macOS Terminal:**
+    bash scripts/start-development-environment.sh
 
-```bash
-mkdir -p NoSQL/.runtime/data
-mongod --dbpath "$PWD/NoSQL/.runtime/data" --bind_ip 127.0.0.1 --port 27017
-```
+This builds and starts MySQL and MongoDB, creates the six databases/service accounts and loads their development data on empty volumes, starts Kafka, creates the 16 application/dead-letter topics, and generates a local RSA signing key pair. Existing Docker volumes and key files are retained on normal subsequent startups.
 
-**Windows PowerShell:**
+### 3. Build the local Java applications
 
-```powershell
-New-Item -ItemType Directory -Force -Path ".\NoSQL\.runtime\data"
-mongod --dbpath "$PWD\NoSQL\.runtime\data" --bind_ip 127.0.0.1 --port 27017
-```
+From the repository root:
 
-Leave this terminal running. If MongoDB is already running on port `27017`, reuse that server instead of starting another.
+    bash ./mvnw clean install
 
-#### Load the starting data
+This builds the parent, the shared-service-configuration library and eight independently runnable Spring Boot applications. It installs the shared library into your local Maven repository so individual services can be developed independently. The legacy Project 2 backend is not built by this command.
 
-Keep Spring stopped and complete the MySQL setup first.
+### 4. Start the Spring Boot applications
 
-Open a second terminal at the repository root and run:
+From the repository root:
 
-```bash
-mongosh "mongodb://127.0.0.1:27017/lms_content" --file NoSQL/initial_mongo_setup.js
-```
+    bash scripts/start-local-applications.sh
 
-The script creates `lms_content`, its collections, and the starting data. It **replaces existing data in `lms_content`**; other databases are unchanged.
+Keep this terminal running. The script starts the configuration server first, then identity, then the remaining services and API gateway. Logs are in .local-development/logs/. Press Ctrl+C in this terminal to stop only the Spring Boot processes this script started.
 
-Successful output ends with:
+Expected final startup message:
 
-```text
-LMS Mongo setup complete. Other databases were not changed.
-```
+    All eight Spring Boot applications are healthy. Keep this terminal running; Ctrl+C stops them.
 
-Use this setting in `backend/.env`:
+### 5. Verify the fresh installation
 
-```properties
-LMS_MONGO_URI=mongodb://127.0.0.1:27017/lms_content
-```
+Open a second terminal at the repository root:
 
-Keep MongoDB running while using the application. For future sessions, restart the server with the same storage folder; only rerun the setup file when intentionally resetting the LMS data.
+    bash scripts/verify-development-environment.sh
 
-Replace the path with the absolute path to the script on your machine.
+This checks the 18 original database record counts, all six service/database connections, gateway forwarding, configuration server, all Kafka topics, Kafka connectivity from the local Java applications, actual Kafka message production and consumption, JWT verification, admin role enforcement, cookie authentication and local-origin protection. It creates only short-lived synthetic JWTs and a temporary Kafka test topic; no real user is logged in or created by the verification.
 
-### 4. Configure the Backend
+Expected final message:
 
-The backend reads environment variables through `backend/.env`. Spring also loads the variables through `backend/src/main/resources/application.properties`.
+    All initial local infrastructure checks passed.
 
-Create `backend/.env` if it does not already exist, then add:
+The exact seed counts are expected only in a fresh environment. Later business logic may legitimately modify those counts.
 
-```properties
-DB_URL=jdbc:mysql://localhost:3306/<database_name>
-DB_USERNAME=<mysql_username>
-DB_PASSWORD=<mysql_password>
-JWT_SECRET=<a-long-random-secret-key>
-LMS_MONGO_URI=mongodb://localhost:27017
-```
+### 6. Start the frontend
 
-- Replace `<database_name>` with the database name created by `initial_sql_setup.sql`.
-- Replace the MySQL values with the credentials for your local MySQL Server.
-- Use a unique, long random value for `JWT_SECRET`; do not commit the real value.
-- Change `LMS_MONGO_URI` if MongoDB is not running locally on port `27017`.
+In a third terminal, from the repository root:
 
-The application properties file is at:
+    cd frontend
+    npm ci
+    VITE_USE_MOCK=false VITE_API_URL=/api npm run dev -- --strictPort
 
-```text
-backend/src/main/resources/application.properties
-```
+Open http://localhost:5173. The existing Vite proxy forwards /api requests to the local API Gateway on port 8080. No frontend component restructuring is needed.
 
-It should keep the existing Spring placeholders:
+At the foundation stage, the original UI can load, but login, registration, course pages and other business APIs will not work until their owners migrate the controllers and logic. This is expected, not an infrastructure failure.
 
-```properties
-spring.config.import=optional:file:.env[.properties]
-spring.datasource.url=${DB_URL}
-spring.datasource.username=${DB_USERNAME}
-spring.datasource.password=${DB_PASSWORD}
-spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
-jwt.secret=${JWT_SECRET}
-lms.mongo.uri=${LMS_MONGO_URI:}
-```
+## Local applications and dependencies
 
-Normally, there is no need to replace these placeholders with credentials directly. Keeping credentials in `backend/.env` prevents secrets from being stored in `application.properties`. Restart the backend whenever environment values change.
+| Application | Port | Database |
+| --- | ---: | --- |
+| API Gateway | 8080 | None |
+| Identity Service | 8081 | identity_db |
+| Course Service | 8082 | course_db |
+| Content Service | 8083 | content_db (MongoDB) |
+| Enrollment and Assessment Service | 8084 | enrollment_assessment_db |
+| Review Service | 8085 | review_db |
+| Notification and Reporting Service | 8086 | notification_reporting_db |
+| Configuration Server | 8888 | None |
+| MySQL (Docker) | 3307 | Five independently owned databases |
+| MongoDB (Docker) | 27019 | Content database |
+| Apache Kafka (Docker) | 9092 | Local message broker |
+| Vite frontend | 5173 | None |
 
-### 5. Configure the Frontend
+The Spring Boot applications run directly on your computer, not in Docker. The Docker containers are shared local infrastructure, not shared remote databases.
 
-Create `frontend/.env` if it does not already exist:
+Java 25, Spring Boot 4.1.3, Maven 3.10.1, Spring Cloud 2025.1.5, MySQL 8.4, MongoDB 8.0 and Apache Kafka 4.1.2 are pinned by the shared configuration.
 
-```properties
-BASE_URL=http://localhost:8080/api
+## Daily development
 
-VITE_USE_MOCK=false
-VITE_API_URL=/api
-```
+Docker volumes retain data between sessions. Normally there is no reason to delete them or regenerate keys.
 
-- `VITE_API_URL` is the Spring Boot API base URL.
-- Set `VITE_USE_MOCK=false` to use the real backend. Omitting this setting or setting it to another value may enable frontend mock behavior.
-- Keep `VITE_API_URL` pointing to `/api` paths when running both applications locally.
+Start Docker and run from the repository root:
 
-Restart the Vite development server after changing `frontend/.env`.
+    bash scripts/start-development-environment.sh
+    bash ./mvnw clean install
 
-### 6. Start the Applications
+Run the whole stack with bash scripts/start-local-applications.sh, or run only the applications required for your task:
 
-Start the backend:
+    bash scripts/start-local-service.sh configuration-server
 
-```bash
-cd backend
-./mvnw.cmd spring-boot:run
-```
+Keep that terminal open. In another terminal, start your own service, for example:
 
-On non-Windows systems, use:
+    bash scripts/start-local-service.sh content-service
 
-```bash
-cd backend
-./mvnw spring-boot:run
-```
+Substitute identity-service, course-service, enrollment-assessment-service, review-service or notification-reporting-service as appropriate. Start identity-service for any authenticated calls, and api-gateway when testing via the frontend. Each command runs the service locally using Maven, with the database password read from the running Docker container. It does not print passwords or create another secrets file.
 
-In a second terminal, start the frontend:
+For IDE debugging, import the root Maven project, select JDK 25, and run the chosen service's main class after starting Docker and the configuration server. Provide that service's database password as its corresponding environment variable (the names in infrastructure/docker/.env.example). For identity, also set LMS_PRIVATE_KEY_PATH and LMS_PUBLIC_KEY_PATH to the absolute paths of .local-development/authentication/identity-private.pem and identity-public.pem. Do not commit a launch configuration containing actual secrets. Rebuild the shared library with bash ./mvnw clean install when it changes.
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+Never run the old Project 2 monolith alongside the gateway on port 8080. Stop an individual Spring Boot application with Ctrl+C in its own terminal. Stop the local Docker dependencies without deleting data:
 
-Open the frontend URL printed by Vite, normally `http://localhost:5173`. The backend uses port `8080` by default.
+    cd infrastructure/docker
+    docker compose down
+    cd ../..
 
-### Optional Commands
+## Service ownership and shared conventions
 
-Backend tests:
+- Each service has its own Maven module, main class, configuration, database credentials and REST API. Do not import another service's business classes or query its database.
+- The parent POM pins dependencies. The shared-service-configuration module contains shared authentication and Kafka health diagnostics only, not domain models or business logic.
+- Spring Boot does not update or reseed the existing schemas automatically. Coordinate explicit schema changes with the relevant service owner.
+- The configuration server uses a classpath-based native repository under platform/configuration-server/src/main/resources/configuration. It serves only non-secret shared settings. Clients require that it is running. Rebuild and restart the config server after changing those settings, and restart clients to pick them up.
+- The gateway preserves the original API paths. Specific routes for enrolled courses, assessments, content, reviews and admin functions take precedence over general course routes. Inspect read-only routing with curl http://localhost:8080/actuator/gateway/routes. The original frontend's /api/curricula reference had no matching Project 2 backend controller and is not implemented by this foundation.
+- The eight Kafka application topics and matching .DLT topics are named in infrastructure/kafka/create-development-topics.sh (three partitions, replication factor one). Keep the established spellings, including enrolment in those topic names. The local broker uses KRaft with no ZooKeeper. Use the shared string serializers for JSON event envelopes. Producers, consumers, outbox relay, saga and error-handling behavior remain owner implementation tasks.
+- Spring Security validates RS256 JWT signatures via the identity service's public JWKS, issuer http://127.0.0.1:8081, and audience lms-api. Tokens use the original STUDENT, TEACHER and ADMIN role values in a roles array, email as the authenticated principal, a string subject user ID, and an expiration no more than 15 minutes. Only identity receives the private signing key when launching applications; its configured JwtEncoder is available for the identity developer to use after validating real credentials.
+- The gateway and services accept Authorization: Bearer tokens or the original HttpOnly access_token cookie. Protected API requests require authentication, admin paths require ADMIN, and method security is enabled for service-specific roles and ownership checks. Unsafe browser/cookie requests require a trusted local frontend/gateway origin (Origin or Referer); do not remove this protection. A manual browser-auth POST must include a trusted Origin. Identity login, registration, token issuance, refresh/revocation, account checks and domain authorization remain to be implemented by their owners. The verification utility is not a login API and does not represent a real user.
+- Development health endpoints, synthetic-authentication diagnostics, local HTTP, unauthenticated loopback configuration server, single-broker Kafka without TLS, and local RSA keys are development-only. Remove/restrict diagnostic routes, use appropriate production authentication, TLS, secret management, key rotation and broker security before any future deployment. No cloud, external model provider or AI functionality is included.
 
-```bash
-cd backend
-./mvnw.cmd test
-```
+Original Java source under backend/ and Project 2 documents under docs/ are migration references. Do not run the obsolete monolithic application or separately import the old shared-database SQL/Mongo scripts.
 
-Frontend tests:
+## Troubleshooting
 
-```bash
-cd frontend
-npm test
-```
-
-Frontend production build:
-
-```bash
-cd frontend
-npm run build
-```
-
-## Project Description
-
-This project is a full-stack Learning Management System for managing courses and educational content. It uses a React and TypeScript frontend with a Java and Spring Boot backend.
-
-The application combines MySQL for structured LMS data and MongoDB for document-based lesson and assessment content. The backend provides authenticated REST APIs for:
-
-- Course and class management
-- Modules and lesson content
-- Student lesson progress
-- Assessment authoring and attempts
-- Notifications
-- Course reviews and reactions
-- Administrative users and dashboards
-
-The frontend supports role-based experiences for students, instructors, and administrators. It includes React Router, Tailwind CSS, JWT-based authentication, Axios API integration, and Vite development tooling.
+- Check .local-development/logs/<application-name>.log for a local Java startup failure; check docker compose logs from infrastructure/docker for database or Kafka failures. The local launcher stops only its own child processes on failure.
+- If config import fails, start configuration-server first. If JWT validation fails, ensure identity-service is running and local public/private keys are present.
+- Never commit .env files, local signing keys, or logs. Docker Compose has already interpreted the database values; do not source its .env as a shell script.
+- If a port is occupied, stop the previous process before starting another. Do not change shared port assignments without coordinating.
+- Only for an intentional, disposable test reset: stop Spring Boot and the frontend, then from infrastructure/docker run docker compose down --volumes. This deletes all three local Docker data volumes, including databases and Kafka data. The next startup reseeds empty databases. Back up anything valuable first; this is never part of normal daily startup.

@@ -1,0 +1,107 @@
+name: project3-learning-management-system
+
+services:
+  mysql:
+    build:
+      context: ../mysql
+      dockerfile: Dockerfile
+    image: project3-learning-management-system-mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Password required}
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_IDENTITY_SERVICE_PASSWORD: ${MYSQL_IDENTITY_SERVICE_PASSWORD:?Password required}
+      MYSQL_COURSE_SERVICE_PASSWORD: ${MYSQL_COURSE_SERVICE_PASSWORD:?Password required}
+      MYSQL_ENROLLMENT_ASSESSMENT_SERVICE_PASSWORD: ${MYSQL_ENROLLMENT_ASSESSMENT_SERVICE_PASSWORD:?Password required}
+      MYSQL_REVIEW_SERVICE_PASSWORD: ${MYSQL_REVIEW_SERVICE_PASSWORD:?Password required}
+      MYSQL_NOTIFICATION_REPORTING_SERVICE_PASSWORD: ${MYSQL_NOTIFICATION_REPORTING_SERVICE_PASSWORD:?Password required}
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - development-network
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$${MYSQL_IDENTITY_SERVICE_PASSWORD}"
+          mysql --protocol=TCP --host=127.0.0.1
+          --user=identity_service --database=identity_db
+          --execute="SELECT COUNT(*) FROM users;"
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+
+  mongodb:
+    build:
+      context: ../mongodb
+      dockerfile: Dockerfile
+    image: project3-learning-management-system-mongodb:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: database_administrator
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_ROOT_PASSWORD:?Password required}
+      MONGO_INITDB_DATABASE: content_db
+      MONGODB_CONTENT_SERVICE_PASSWORD: ${MONGODB_CONTENT_SERVICE_PASSWORD:?Password required}
+    ports:
+      - "127.0.0.1:27019:27017"
+    volumes:
+      - mongodb-data:/data/db
+    networks:
+      - development-network
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --host 127.0.0.1
+          --username content_service
+          --password "$${MONGODB_CONTENT_SERVICE_PASSWORD}"
+          --authenticationDatabase content_db
+          --eval 'quit(db.getSiblingDB("content_db").getCollectionNames().includes("lessons_mongo") ? 0 : 1)'
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+
+  kafka:
+    image: apache/kafka:4.1.2
+    hostname: kafka
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: CONTROLLER://:29093,INTERNAL://:29092,HOST://:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,HOST://127.0.0.1:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+    ports:
+      - "127.0.0.1:9092:9092"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    networks:
+      - development-network
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:29092", "--list"]
+      interval: 15s
+      timeout: 15s
+      retries: 20
+      start_period: 45s
+
+volumes:
+  mysql-data:
+  mongodb-data:
+  kafka-data:
+
+networks:
+  development-network:
+    name: project3-learning-management-system-network

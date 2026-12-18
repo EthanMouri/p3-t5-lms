@@ -43,3 +43,6 @@ target/
 
 # Local MongoDB storage, kept out of Git.
 NoSQL/.runtime/
+
+# Local generated authentication keys and process logs; never commit.
+.local-development/

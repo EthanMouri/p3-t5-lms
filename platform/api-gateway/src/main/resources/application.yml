@@ -1,0 +1,198 @@
+# Local-only gateway. No cloud deployment or database access.
+server:
+  address: 127.0.0.1
+  port: 8080
+spring:
+  application:
+    name: api-gateway
+  config:
+    import: "configserver:http://127.0.0.1:8888"
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: review-service-api
+              uri: http://127.0.0.1:8085
+              order: -30
+              predicates:
+                - 'Path=/api/reviews,/api/reviews/**,/api/v1/reviews,/api/v1/reviews/**,/api/v1/admin/reviews/**,/api/v1/courses/{courseId}/rating,/api/v1/enrollments/{enrollmentId}/reviews,/api/v1/enrollments/{enrollmentId}/reviews/**,/api/v1/enrolments/{enrollmentId}/reviews,/api/v1/enrolments/{enrollmentId}/reviews/**'
+            - id: identity-service-api
+              uri: http://127.0.0.1:8081
+              order: -20
+              predicates:
+                - 'Path=/api/auth,/api/auth/**,/api/v1/auth/**,/api/v1/users/**,/api/admin/admins,/api/v1/admin/users/**,/.well-known/jwks.json'
+            - id: content-service-api
+              uri: http://127.0.0.1:8083
+              order: -20
+              predicates:
+                - 'Path=/api/v1/module3/**,/api/v1/modules/**,/api/v1/lessons/**,/api/v1/courses/{courseId}/modules,/api/v1/courses/{courseId}/modules/**,/api/v1/courses/{courseId}/content,/api/v1/courses/{courseId}/content/**'
+            - id: enrollment-assessment-service-api
+              uri: http://127.0.0.1:8084
+              order: -20
+              predicates:
+                - 'Path=/api/classes/enrolled,/api/classes/enrolled/**,/api/v1/enrollments,/api/v1/enrollments/**,/api/v1/enrolments,/api/v1/enrolments/**,/api/v1/assessments,/api/v1/assessments/**,/api/v1/courses/{courseId}/enrollments,/api/v1/courses/{courseId}/enrollments/**,/api/v1/courses/{courseId}/enrolments,/api/v1/courses/{courseId}/enrolments/**,/api/v1/courses/{courseId}/assessments,/api/v1/courses/{courseId}/assessments/**'
+            - id: notification-reporting-service-api
+              uri: http://127.0.0.1:8086
+              order: -20
+              predicates:
+                - 'Path=/api/notifications,/api/notifications/**,/api/v1/notifications,/api/v1/notifications/**,/api/admin/dashboard,/api/v1/admin/reports/**'
+            - id: course-service-api
+              uri: http://127.0.0.1:8082
+              order: 10
+              predicates:
+                - 'Path=/api/courses,/api/courses/**,/api/classes,/api/classes/**,/api/v1/courses,/api/v1/courses/**'
+            - id: identity-service-development-health
+              uri: http://127.0.0.1:8081
+              order: 0
+              predicates:
+                - 'Path=/development/health/identity-service'
+                - 'Method=GET'
+              filters:
+                - 'SetPath=/actuator/health'
+            - id: course-service-development-health
+              uri: http://127.0.0.1:8082
+              order: 0
+              predicates:
+                - 'Path=/development/health/course-service'
+                - 'Method=GET'
+              filters:
+                - 'SetPath=/actuator/health'
+            - id: content-service-development-health
+              uri: http://127.0.0.1:8083
+              order: 0
+              predicates:
+                - 'Path=/development/health/content-service'
+                - 'Method=GET'
+              filters:
+                - 'SetPath=/actuator/health'
+            - id: enrollment-assessment-service-development-health
+              uri: http://127.0.0.1:8084
+              order: 0
+              predicates:
+                - 'Path=/development/health/enrollment-assessment-service'
+                - 'Method=GET'
+              filters:
+                - 'SetPath=/actuator/health'
+            - id: review-service-development-health
+              uri: http://127.0.0.1:8085
+              order: 0
+              predicates:
+                - 'Path=/development/health/review-service'
+                - 'Method=GET'
+              filters:
+                - 'SetPath=/actuator/health'
+            - id: notification-reporting-service-development-health
+              uri: http://127.0.0.1:8086
+              order: 0
+              predicates:
+                - 'Path=/development/health/notification-reporting-service'
+                - 'Method=GET'
+              filters:
+                - 'SetPath=/actuator/health'
+            - id: identity-service-authentication-verification
+              uri: http://127.0.0.1:8081
+              order: 0
+              predicates:
+                - 'Path=/development/authentication/identity-service'
+                - 'Method=GET,POST'
+              filters:
+                - 'SetPath=/development/authentication'
+            - id: identity-service-authentication-verification-admin
+              uri: http://127.0.0.1:8081
+              order: 0
+              predicates:
+                - 'Path=/development/authentication/identity-service/admin'
+                - 'Method=GET'
+              filters:
+                - 'SetPath=/development/authentication/admin'
+            - id: course-service-authentication-verification
+              uri: http://127.0.0.1:8082
+              order: 0
+              predicates:
+                - 'Path=/development/authentication/course-service'
+                - 'Method=GET,POST'
+              filters:
+                - 'SetPath=/development/authentication'
+            - id: course-service-authentication-verification-admin
+              uri: http://127.0.0.1:8082
+              order: 0
+              predicates:
+                - 'Path=/development/authentication/course-service/admin'
+                - 'Method=GET'
+              filters:
+                - 'SetPath=/development/authentication/admin'
+            - id: content-service-authentication-verification
+              uri: http://127.0.0.1:8083
+              order: 0
+              predicates:
+                - 'Path=/development/authentication/content-service'
+                - 'Method=GET,POST'
+              filters:
+                - 'SetPath=/development/authentication'
+            - id: content-service-authentication-verification-admin
+              uri: http://127.0.0.1:8083
+              order: 0
+              predicates:
+                - 'Path=/development/authentication/content-service/admin'
+                - 'Method=GET'
+              filters:
+                - 'SetPath=/development/authentication/admin'
+            - id: enrollment-assessment-service-authentication-verification
+              uri: http://127.0.0.1:8084
+              order: 0
+              predicates:
+                - 'Path=/development/authentication/enrollment-assessment-service'
+                - 'Method=GET,POST'
+              filters:
+                - 'SetPath=/development/authentication'
+            - id: enrollment-assessment-service-authentication-verification-admin
+              uri: http://127.0.0.1:8084
+              order: 0
+              predicates:
+                - 'Path=/development/authentication/enrollment-assessment-service/admin'
+                - 'Method=GET'
+              filters:
+                - 'SetPath=/development/authentication/admin'
+            - id: review-service-authentication-verification
+              uri: http://127.0.0.1:8085
+              order: 0
+              predicates:
+                - 'Path=/development/authentication/review-service'
+                - 'Method=GET,POST'
+              filters:
+                - 'SetPath=/development/authentication'
+            - id: review-service-authentication-verification-admin
+              uri: http://127.0.0.1:8085
+              order: 0
+              predicates:
+                - 'Path=/development/authentication/review-service/admin'
+                - 'Method=GET'
+              filters:
+                - 'SetPath=/development/authentication/admin'
+            - id: notification-reporting-service-authentication-verification
+              uri: http://127.0.0.1:8086
+              order: 0
+              predicates:
+                - 'Path=/development/authentication/notification-reporting-service'
+                - 'Method=GET,POST'
+              filters:
+                - 'SetPath=/development/authentication'
+            - id: notification-reporting-service-authentication-verification-admin
+              uri: http://127.0.0.1:8086
+              order: 0
+              predicates:
+                - 'Path=/development/authentication/notification-reporting-service/admin'
+                - 'Method=GET'
+              filters:
+                - 'SetPath=/development/authentication/admin'
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,gateway
+  endpoint:
+    gateway:
+      access: read-only
+    health:
+      show-details: never
