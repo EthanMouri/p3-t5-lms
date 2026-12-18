@@ -1,0 +1,66 @@
+name: project3-learning-management-system
+
+services:
+  mysql:
+    build:
+      context: ../mysql
+      dockerfile: Dockerfile
+    image: project3-learning-management-system-mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Password required}
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_IDENTITY_SERVICE_PASSWORD: ${MYSQL_IDENTITY_SERVICE_PASSWORD:?Password required}
+      MYSQL_COURSE_SERVICE_PASSWORD: ${MYSQL_COURSE_SERVICE_PASSWORD:?Password required}
+      MYSQL_ENROLLMENT_ASSESSMENT_SERVICE_PASSWORD: ${MYSQL_ENROLLMENT_ASSESSMENT_SERVICE_PASSWORD:?Password required}
+      MYSQL_REVIEW_SERVICE_PASSWORD: ${MYSQL_REVIEW_SERVICE_PASSWORD:?Password required}
+      MYSQL_NOTIFICATION_REPORTING_SERVICE_PASSWORD: ${MYSQL_NOTIFICATION_REPORTING_SERVICE_PASSWORD:?Password required}
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+    - mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$${MYSQL_IDENTITY_SERVICE_PASSWORD}"
+          mysql --protocol=TCP --host=127.0.0.1
+          --user=identity_service --database=identity_db
+          --execute="SELECT 1;"
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  mongodb:
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: database_administrator
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_ROOT_PASSWORD:?Password required}
+      MONGO_INITDB_DATABASE: content_db
+      MONGODB_CONTENT_SERVICE_PASSWORD: ${MONGODB_CONTENT_SERVICE_PASSWORD:?Password required}
+    ports:
+      - "127.0.0.1:27019:27017"
+    volumes:
+      - mongodb-data:/data/db
+      - ../mongodb/initialize-content-database.js:/docker-entrypoint-initdb.d/initialize-content-database.js:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --host 127.0.0.1
+          --username content_service
+          --password "$${MONGODB_CONTENT_SERVICE_PASSWORD}"
+          --authenticationDatabase content_db
+          --eval 'quit(db.getSiblingDB("content_db").getCollectionNames().includes("lessons_mongo") ? 0 : 1)'
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 30s
+
+volumes:
+  mysql-data:
+  mongodb-data:
+
+networks:
+  default:
+    name: project3-learning-management-system-network

@@ -1,4 +1,4 @@
-# p2-team5-lms
+# p3-team5-lms
 
 ## Team Members
 - Sam Kauffman
