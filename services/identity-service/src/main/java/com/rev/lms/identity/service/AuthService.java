@@ -1,0 +1,41 @@
+package com.rev.lms.identity.service;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.rev.lms.identity.DTO.Request.LoginRequest;
+import com.rev.lms.identity.DTO.Response.LoginResponse;
+import com.rev.lms.identity.model.User;
+import com.rev.lms.identity.repository.UserRepository;
+
+import jakarta.persistence.EntityNotFoundException;
+
+@Service
+public class AuthService {
+    
+    final private UserRepository userRepository;
+    final private PasswordEncoder passwordEncoder;
+    final private JwtService jwtService;
+    final private RefreshTokenService refreshService;
+
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService, RefreshTokenService refreshService) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+        this.refreshService = refreshService;
+    }
+    @Transactional
+    public LoginResponse login(LoginRequest request) {
+        User user = userRepository.findByEmail(request.email()).orElseThrow(() -> new EntityNotFoundException("Email or password incorrect"));
+
+        if(!passwordEncoder.matches(request.password(), user.getPassword())) {
+            throw new EntityNotFoundException("Email or password incorrect");
+        }
+
+        String accessToken = jwtService.generateAccessToken(user);
+        String refreshToken = refreshService.generateRefreshToken(user);
+
+        return new LoginResponse(user.getEmail(), accessToken, refreshToken);
+    }
+}
