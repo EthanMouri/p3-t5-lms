@@ -8,11 +8,11 @@ export const register = async (data: RegisterForm) => {
 };
 
 export const login = async (data: Pick<User, "email"> & { password: string }) => {
-    return api.post("auth/login", data);
-}
+    return api.post("/api/auth/login", data);
+};
 
 export const getCurrentUser = async () => {
-    return api.get<unknown>("auth/me");
+    return api.get<unknown>("/api/auth/me");
 }
 
 export const logout = async () => {
