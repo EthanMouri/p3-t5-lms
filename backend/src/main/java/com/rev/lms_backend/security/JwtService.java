@@ -20,7 +20,7 @@ public class JwtService {
     @Value("${jwt.secret}")
     private String secret;
 
-    private static final long EXPIRATION_TIME = 45 * 60 * 1000; // 45 minutes
+    private static final long EXPIRATION_TIME = 120 * 60 * 1000;
 
     private SecretKey getSigningKey() {
         byte[] keyBytes = Decoders.BASE64.decode(secret);
