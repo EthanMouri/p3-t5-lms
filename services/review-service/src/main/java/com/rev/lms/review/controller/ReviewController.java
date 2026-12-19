@@ -1,5 +1,6 @@
 package com.rev.lms.review.controller;
 
+import com.rev.lms.review.auth.ReviewAccessService;
 import com.rev.lms.review.dto.ReviewAverageDTO;
 import com.rev.lms.review.dto.ReviewDTO;
 import com.rev.lms.review.dto.ReviewReactionUpdate;
@@ -11,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -24,9 +26,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class ReviewController {
     private final ReviewService reviewService;
+    private final ReviewAccessService reviewAccessService;
 
-    public ReviewController(ReviewService reviewService) {
+    public ReviewController(ReviewService reviewService, ReviewAccessService reviewAccessService) {
         this.reviewService = reviewService;
+        this.reviewAccessService = reviewAccessService;
     }
 
     @GetMapping("/api/reviews/{classId}")
@@ -46,37 +50,49 @@ public class ReviewController {
 
     @GetMapping("/api/reviews/{studentId}/{classId}")
     public Review getReviewByStudentAndClass(@PathVariable Integer studentId,
-                                             @PathVariable Integer classId) {
+                                             @PathVariable Integer classId,
+                                             Authentication authentication) {
+        reviewAccessService.requireOwnerOrAdmin(authentication, studentId);
         return reviewService.getReviewByStudentIdAndClassId(studentId, classId);
     }
 
     @PostMapping("/api/reviews")
-    public ResponseEntity<Review> createReview(@Valid @RequestBody Review review) {
+    public ResponseEntity<Review> createReview(@Valid @RequestBody Review review,
+                                               Authentication authentication) {
+        review.setUserId(reviewAccessService.requireLearner(authentication).userId());
         return ResponseEntity.status(HttpStatus.CREATED).body(reviewService.createReview(review));
     }
 
     @PostMapping("/api/v1/courses/{courseId}/reviews")
     public ResponseEntity<Review> createCourseReview(@PathVariable Integer courseId,
-                                                     @Valid @RequestBody Review review) {
+                                                     @Valid @RequestBody Review review,
+                                                     Authentication authentication) {
+        review.setUserId(reviewAccessService.requireLearner(authentication).userId());
         review.setClassId(courseId);
         return ResponseEntity.status(HttpStatus.CREATED).body(reviewService.createReview(review));
     }
 
     @PostMapping("/api/v1/enrolments/{enrolmentId}/reviews")
     public ResponseEntity<Review> createEnrolmentReview(@PathVariable Integer enrolmentId,
-                                                         @Valid @RequestBody Review review) {
+                                                         @Valid @RequestBody Review review,
+                                                         Authentication authentication) {
+        review.setUserId(reviewAccessService.requireLearner(authentication).userId());
         return ResponseEntity.status(HttpStatus.CREATED).body(reviewService.createReview(review));
     }
 
     @PutMapping("/api/reviews/{userId}/{classId}")
     public Review updateReview(@PathVariable Integer userId, @PathVariable Integer classId,
-                               @Valid @RequestBody Review review) {
+                               @Valid @RequestBody Review review,
+                               Authentication authentication) {
+        reviewAccessService.requireOwnerOrAdmin(authentication, userId);
         return reviewService.updateReview(userId, classId, review);
     }
 
     @PutMapping("/api/reviews/reaction/{userId}/{classId}")
     public Review updateReviewReaction(@PathVariable Integer userId, @PathVariable Integer classId,
-                                       @RequestBody ReviewReactionUpdate update) {
+                                       @RequestBody ReviewReactionUpdate update,
+                                       Authentication authentication) {
+        reviewAccessService.requireOwnerOrAdmin(authentication, userId);
         return reviewService.updateReviewReaction(userId, classId,
                 update.getPreviousReaction(), update.getReaction());
     }
@@ -84,7 +100,9 @@ public class ReviewController {
     @PatchMapping("/api/v1/admin/reviews/{classId}/moderation")
     public Review moderate(@PathVariable Integer classId,
                            @RequestParam(required = false) Integer userId,
-                           @RequestBody Map<String, String> body) {
+                           @RequestBody Map<String, String> body,
+                           Authentication authentication) {
+        reviewAccessService.requireAdmin(authentication);
         String value = body.containsKey("moderationStatus")
                 ? body.get("moderationStatus")
                 : body.get("status");
@@ -98,7 +116,9 @@ public class ReviewController {
     @PatchMapping("/api/v1/admin/reviews/{classId}/{userId}/moderation")
     public Review moderateTwoPart(@PathVariable Integer classId,
                                   @PathVariable Integer userId,
-                                  @RequestBody Map<String, String> body) {
+                                  @RequestBody Map<String, String> body,
+                                  Authentication authentication) {
+        reviewAccessService.requireAdmin(authentication);
         String value = body.containsKey("moderationStatus")
                 ? body.get("moderationStatus")
                 : body.get("status");
@@ -108,7 +128,9 @@ public class ReviewController {
 
     @DeleteMapping("/api/reviews/{userId}/{classId}")
     public ResponseEntity<Void> deleteReview(@PathVariable Integer userId,
-                                             @PathVariable Integer classId) {
+                                             @PathVariable Integer classId,
+                                             Authentication authentication) {
+        reviewAccessService.requireOwnerOrAdmin(authentication, userId);
         reviewService.deleteReview(userId, classId);
         return ResponseEntity.noContent().build();
     }
