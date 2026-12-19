@@ -4,6 +4,7 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.Map;
 
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
@@ -31,17 +32,21 @@ final class AuthenticatedServiceClient {
     }
 
     Map<?, ?> get(String path, String token, Object... variables) {
+        return getTyped(path, token, new ParameterizedTypeReference<Map<String, Object>>() {}, variables);
+    }
+
+    <T> T getTyped(String path, String token, ParameterizedTypeReference<T> responseType, Object... variables) {
         if (token == null || token.isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in to continue.");
         }
         try {
-            Map<?, ?> response = client.get().uri(path, variables)
+            T response = client.get().uri(path, variables)
                     .headers(headers -> headers.setBearerAuth(token))
                     .retrieve()
                     .onStatus(status -> status.is3xxRedirection(), (request, redirect) -> {
                         throw unavailable();
                     })
-                    .body(Map.class);
+                    .body(responseType);
             if (response == null) throw unavailable();
             return response;
         } catch (RestClientResponseException error) {
