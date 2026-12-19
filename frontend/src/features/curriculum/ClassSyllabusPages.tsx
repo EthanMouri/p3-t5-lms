@@ -115,7 +115,7 @@ function ClassSyllabusContent({ id }: { id: number }) {
 
   useEffect(() => {
     let active = true;
-    getCourses()
+    getCourseCatalog()
       .then((allCourses) => {
         if (!active) return;
         const match = allCourses.find((c) => c.id === id);
