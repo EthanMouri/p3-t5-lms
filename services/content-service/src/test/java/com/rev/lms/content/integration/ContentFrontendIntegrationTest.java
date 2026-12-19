@@ -12,6 +12,11 @@ import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -138,6 +143,7 @@ class ContentFrontendIntegrationTest {
                                 "--lms.content.enrollment-service-url=" + issuer,
                                 "--logging.level.org.apache.kafka=WARN")) {
                     int port = context.getEnvironment().getRequiredProperty("local.server.port", Integer.class);
+                    verifyOpenApi(port, teacherToken);
                     runFrontend("http://127.0.0.1:" + port + "/api", courseId, teacherToken, studentToken, outsiderToken);
                 }
             } finally {
@@ -156,6 +162,28 @@ class ContentFrontendIntegrationTest {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private static void verifyOpenApi(int port, String token) throws Exception {
+        URI endpoint = URI.create("http://127.0.0.1:" + port + "/v3/api-docs");
+        try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build()) {
+            var anonymous = http.send(HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(10)).GET().build(),
+                    HttpResponse.BodyHandlers.discarding());
+            assertEquals(401, anonymous.statusCode(), "API documentation must honor shared authentication.");
+            var authorized = http.send(HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(15))
+                    .header("Authorization", "Bearer " + token).GET().build(), HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, authorized.statusCode(), "Authenticated Content Service OpenAPI document is unavailable.");
+            Document paths = Document.parse(authorized.body()).get("paths", Document.class);
+            assertNotNull(paths);
+            for (String path : List.of(
+                    "/api/v1/courses/{courseId}/modules", "/api/v1/modules/{moduleId}/lessons",
+                    "/api/v1/modules/{moduleId}/order", "/api/v1/courses/{courseId}/content",
+                    "/api/v1/lessons/{lessonId}/progress",
+                    "/api/v1/courses/{courseId}/content/progress",
+                    "/api/v1/module3/courses/{courseId}/lessons/{lessonId}/editor")) {
+                assertTrue(paths.containsKey(path), "Missing OpenAPI path: " + path);
             }
         }
     }

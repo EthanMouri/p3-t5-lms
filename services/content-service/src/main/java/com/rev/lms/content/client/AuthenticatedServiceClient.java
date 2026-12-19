@@ -4,6 +4,13 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.Map;
 
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import io.github.resilience4j.core.IntervalFunction;
+import io.github.resilience4j.retry.Retry;
+import io.github.resilience4j.retry.RetryConfig;
+
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -19,8 +26,15 @@ import org.springframework.web.server.ResponseStatusException;
 final class AuthenticatedServiceClient {
     private final RestClient client;
     private final String serviceName;
+    private final CircuitBreaker circuitBreaker;
+    private final Retry retry;
 
     AuthenticatedServiceClient(String baseUrl, String serviceName) {
+        this(baseUrl, serviceName, createCircuitBreaker(serviceName), createRetry(serviceName));
+    }
+
+    // A single policy per client instance, not a new breaker per request.
+    AuthenticatedServiceClient(String baseUrl, String serviceName, CircuitBreaker circuitBreaker, Retry retry) {
         HttpClient http = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(2))
                 .followRedirects(HttpClient.Redirect.NEVER)
@@ -29,6 +43,36 @@ final class AuthenticatedServiceClient {
         factory.setReadTimeout(Duration.ofSeconds(2));
         this.client = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
         this.serviceName = serviceName;
+        this.circuitBreaker = circuitBreaker;
+        this.retry = retry;
+    }
+
+    static CircuitBreaker createCircuitBreaker(String serviceName) {
+        var configuration = CircuitBreakerConfig.custom()
+                .slidingWindowType(CircuitBreakerConfig.SlidingWindowType.COUNT_BASED)
+                .slidingWindowSize(20)
+                .minimumNumberOfCalls(20)
+                .failureRateThreshold(50)
+                .waitDurationInOpenState(Duration.ofSeconds(10))
+                .permittedNumberOfCallsInHalfOpenState(3)
+                .recordException(AuthenticatedServiceClient::isUnavailable)
+                // Authentication, access denial and missing records do not indicate an outage.
+                .ignoreException(error -> !isUnavailable(error))
+                .build();
+        return CircuitBreaker.of(serviceName, configuration);
+    }
+
+    static Retry createRetry(String serviceName) {
+        return Retry.of(serviceName, RetryConfig.custom()
+                .maxAttempts(3)
+                .intervalFunction(IntervalFunction.ofExponentialBackoff(200L, 2.0))
+                .retryOnException(AuthenticatedServiceClient::isUnavailable)
+                .build());
+    }
+
+    private static boolean isUnavailable(Throwable error) {
+        return error instanceof ResponseStatusException status &&
+                status.getStatusCode() == HttpStatus.SERVICE_UNAVAILABLE;
     }
 
     Map<?, ?> get(String path, String token, Object... variables) {
@@ -39,6 +83,17 @@ final class AuthenticatedServiceClient {
         if (token == null || token.isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in to continue.");
         }
+        try {
+            // Only GET requests reach this client. Each actual attempt is counted by the breaker.
+            // An open circuit is not retried; return the existing safe 503 response instead.
+            return retry.executeSupplier(() ->
+                    circuitBreaker.executeSupplier(() -> request(path, token, responseType, variables)));
+        } catch (CallNotPermittedException openCircuit) {
+            throw unavailable();
+        }
+    }
+
+    private <T> T request(String path, String token, ParameterizedTypeReference<T> responseType, Object... variables) {
         try {
             T response = client.get().uri(path, variables)
                     .headers(headers -> headers.setBearerAuth(token))
