@@ -8,6 +8,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
 
 import java.util.Comparator;
@@ -120,5 +121,91 @@ public class ModuleMongoRepository {
                 assessmentId == null ? null : assessmentId.intValue(),
                 document.get("position", Number.class).intValue(),
                 null);
+    }
+
+    // Transactional organization operations are called by ContentOrganizationService.
+
+    public void insertModule(int courseId, String moduleId, String name, int authorId) {
+        int position = findModules(courseId).stream().mapToInt(ModuleSummary::position)
+                .max().orElse(-1) + 1;
+        mongo.insert(new Document("_id", moduleId)
+                .append("module_id", moduleId).append("class_id", courseId)
+                .append("name", name).append("position", position)
+                .append("created_by", authorId).append("created_at", new java.util.Date()),
+                "course_modules");
+    }
+
+    public void renameModule(int courseId, String moduleId, String name) {
+        Query query = Query.query(Criteria.where("class_id").is(courseId)
+                .and("module_id").is(moduleId));
+        requireMatched(mongo.updateFirst(query, new Update().set("name", name),
+                Document.class, "course_modules").getMatchedCount());
+    }
+
+    public boolean hasModuleContent(int courseId, String moduleId) {
+        Query query = Query.query(Criteria.where("class_id").is(courseId)
+                .and("module_id").is(moduleId));
+        return mongo.exists(query, Document.class, "module_items");
+    }
+
+    public void deleteEmptyModule(int courseId, String moduleId) {
+        Query query = Query.query(Criteria.where("class_id").is(courseId)
+                .and("module_id").is(moduleId));
+        requireMatched(mongo.remove(query, Document.class, "course_modules").getDeletedCount());
+    }
+
+    public void setModuleOrder(int courseId, List<String> ids) {
+        for (int index = 0; index < ids.size(); index++) {
+            Query query = Query.query(Criteria.where("class_id").is(courseId)
+                    .and("module_id").is(ids.get(index)));
+            requireMatched(mongo.updateFirst(query, new Update().set("position", index),
+                    Document.class, "course_modules").getMatchedCount());
+        }
+    }
+
+    public void insertLesson(int courseId, String moduleId, String lessonId) {
+        Query query = Query.query(Criteria.where("class_id").is(courseId)
+                .and("module_id").is(moduleId)).with(Sort.by(Sort.Direction.DESC, "position")).limit(1);
+        Document lastItem = mongo.findOne(query, Document.class, "module_items");
+        int position = lastItem == null ? 0 : lastItem.get("position", Number.class).intValue() + 1;
+        String itemId = java.util.UUID.randomUUID().toString();
+        mongo.insert(new Document("_id", itemId)
+                .append("item_id", itemId).append("class_id", courseId)
+                .append("module_id", moduleId).append("kind", "LESSON")
+                .append("lesson_id", lessonId).append("assessment_id", null)
+                .append("position", position), "module_items");
+    }
+
+    public void setItemOrder(int courseId, String moduleId, List<String> ids) {
+        for (int index = 0; index < ids.size(); index++) {
+            Query query = Query.query(Criteria.where("class_id").is(courseId)
+                    .and("module_id").is(moduleId).and("item_id").is(ids.get(index)));
+            requireMatched(mongo.updateFirst(query, new Update().set("position", index),
+                    Document.class, "module_items").getMatchedCount());
+        }
+    }
+
+    public void moveLesson(int courseId, String lessonId, String targetModuleId) {
+        requireMatched(mongo.updateFirst(lessonReference(courseId, lessonId),
+                new Update().set("module_id", targetModuleId),
+                Document.class, "module_items").getMatchedCount());
+    }
+
+    public void deleteLessonReference(int courseId, String lessonId) {
+        requireMatched(mongo.remove(lessonReference(courseId, lessonId),
+                Document.class, "module_items").getDeletedCount());
+    }
+
+    private Query lessonReference(int courseId, String lessonId) {
+        return Query.query(Criteria.where("class_id").is(courseId)
+                .and("lesson_id").is(lessonId).and("kind").is("LESSON"));
+    }
+
+    private void requireMatched(long count) {
+        if (count != 1) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    "The content list changed. Reload before continuing.");
+        }
     }
 }

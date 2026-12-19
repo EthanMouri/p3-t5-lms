@@ -80,4 +80,11 @@ public class LessonCompletionRepository {
         return Query.query(Criteria.where("class_id").is(courseId)
                 .and("lesson_id").is(lessonId).and("user_id").is(userId));
     }
+
+    // Restores the old SQL cascade behavior when a lesson is archived.
+    public void deleteForLesson(int courseId, String lessonId) {
+        Query query = Query.query(Criteria.where("class_id").is(courseId)
+                .and("lesson_id").is(lessonId));
+        mongo.remove(query, Document.class, COMPLETION);
+    }
 }
