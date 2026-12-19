@@ -38,6 +38,7 @@ services:
       context: ../mongodb
       dockerfile: Dockerfile
     image: project3-learning-management-system-mongodb:8.0
+    hostname: mongodb
     environment:
       MONGO_INITDB_ROOT_USERNAME: database_administrator
       MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_ROOT_PASSWORD:?Password required}
@@ -50,18 +51,11 @@ services:
     networks:
       - development-network
     healthcheck:
-      test:
-        - CMD-SHELL
-        - >-
-          mongosh --quiet --host 127.0.0.1
-          --username content_service
-          --password "$${MONGODB_CONTENT_SERVICE_PASSWORD}"
-          --authenticationDatabase content_db
-          --eval 'quit(db.getSiblingDB("content_db").getCollectionNames().includes("lessons_mongo") ? 0 : 1)'
+      test: ["CMD", "/usr/local/bin/check-content-mongodb-health.sh"]
       interval: 10s
-      timeout: 10s
+      timeout: 25s
       retries: 30
-      start_period: 60s
+      start_period: 90s
 
   kafka:
     image: apache/kafka:4.1.2
