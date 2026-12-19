@@ -11,6 +11,5 @@ public record RegisterRequest(
     @NotBlank String firstName,
     @NotBlank String lastName,
     @NotBlank Role role,
-    @NotBlank @Size(min = 8) String password,
-    @NotBlank String verifyPassword
+    @NotBlank @Size(min = 8) String password
 ) {}

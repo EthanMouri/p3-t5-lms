@@ -34,10 +34,6 @@ public class UserService {
             throw new IllegalArgumentException("Email already registered.");
         }
 
-        if (!request.password().equals(request.verifyPassword())) {
-            throw new IllegalArgumentException("Passwords do not match.");
-        }
-
         User user = new User();
         user.setEmail(email);
         user.setFirstName(request.firstName());
