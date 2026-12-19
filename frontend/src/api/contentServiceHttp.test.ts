@@ -144,4 +144,85 @@ describe.runIf(Boolean(testBaseUrl))("Existing frontend against real Content Ser
     await deleteLesson(courseId, another.id);
     await deleteModule(courseId, second.id);
   }, 60_000);
+
+  it("implements Project 3 versioned module, lesson and learner-progress contracts", async () => {
+    api.defaults.baseURL = testBaseUrl;
+    api.defaults.proxy = false;
+    signInAs(env.CONTENT_TEST_TEACHER_TOKEN);
+    const contentPath = `/v1/courses/${courseId}/content`;
+    const modulesPath = `/v1/courses/${courseId}/modules`;
+    const oldModules = (await getPublishedCourseModules(courseId, undefined, true)).modules;
+    const created = await api.post<{ id: string }>(modulesPath, { name: "Versioned module" });
+    expect(created.status).toBe(201);
+    const moduleId = created.data.id;
+    const another = await api.post<{ id: string }>(modulesPath, { name: "Versioned second module" });
+    expect(another.status).toBe(201);
+    const otherId = another.data.id;
+
+    const order = [otherId, moduleId, ...oldModules.map(module => module.id)];
+    const orderPath = `/v1/modules/${moduleId}/order`;
+    expect((await api.patch(orderPath, { ids: order })).status).toBe(200);
+    await expect(api.patch(orderPath, { ids: [moduleId, moduleId] }))
+      .rejects.toMatchObject({ response: { status: 409 } });
+    expect((await getPublishedCourseModules(courseId, undefined, true)).modules.map(module => module.id))
+      .toEqual(order);
+
+    const { name, learningObjectives, description } = formLesson(moduleId, "Versioned lesson");
+    const lessonPath = `/v1/modules/${moduleId}/lessons`;
+    const lesson = await api.post<{ id: string }>(lessonPath, {
+      content: { name, learningObjectives, description }, publish: true,
+    });
+    expect(lesson.status).toBe(201);
+    const lessonId = lesson.data.id;
+    const publishedPath = `/v1/lessons/${lessonId}`;
+    const progressPath = `${publishedPath}/progress`;
+    const unknownId = globalThis.crypto.randomUUID();
+    await expect(api.get(`/v1/lessons/${unknownId}`)).rejects.toMatchObject({ response: { status: 404 } });
+    await expect(api.get("/v1/lessons/not-a-uuid")).rejects.toMatchObject({ response: { status: 400 } });
+    await expect(api.post(`/v1/modules/${unknownId}/lessons`, {
+      content: { name, learningObjectives, description }, publish: true,
+    })).rejects.toMatchObject({ response: { status: 404 } });
+    await expect(api.patch(`/v1/modules/${unknownId}/order`, { ids: order }))
+      .rejects.toMatchObject({ response: { status: 404 } });
+    await expect(api.put(progressPath, { completed: true })).rejects.toMatchObject({ response: { status: 403 } });
+
+    delete api.defaults.headers.common.Cookie;
+    await expect(api.get(contentPath)).rejects.toMatchObject({ response: { status: 401 } });
+    await expect(api.get(publishedPath)).rejects.toMatchObject({ response: { status: 401 } });
+    await expect(api.put(progressPath, { completed: true })).rejects.toMatchObject({ response: { status: 401 } });
+    await expect(api.post(modulesPath, { name: "Unauthorized module" })).rejects.toMatchObject({ response: { status: 401 } });
+
+    signInAs(env.CONTENT_TEST_OUTSIDER_TOKEN);
+    await expect(api.get(contentPath)).rejects.toMatchObject({ response: { status: 403 } });
+    await expect(api.get(publishedPath)).rejects.toMatchObject({ response: { status: 403 } });
+    await expect(api.put(progressPath, { completed: true })).rejects.toMatchObject({ response: { status: 403 } });
+
+    signInAs(env.CONTENT_TEST_STUDENT_TOKEN);
+    await expect(api.post(modulesPath, { name: "Student cannot author" })).rejects.toMatchObject({ response: { status: 403 } });
+    await expect(api.patch(orderPath, { ids: order })).rejects.toMatchObject({ response: { status: 403 } });
+    await expect(api.post(lessonPath, { content: { name, learningObjectives, description }, publish: true }))
+      .rejects.toMatchObject({ response: { status: 403 } });
+    expect((await api.get(contentPath)).status).toBe(200);
+    expect((await api.get(publishedPath)).data.content.name).toBe(name);
+    await expect(api.put(progressPath, { completed: null })).rejects.toMatchObject({ response: { status: 400 } });
+    await expect(api.put(`/v1/lessons/${unknownId}/progress`, { completed: true }))
+      .rejects.toMatchObject({ response: { status: 404 } });
+    const done = await api.put(progressPath, { completed: true });
+    expect(done.status).toBe(200);
+    expect(done.data).toMatchObject({ lessonId, courseId, completed: true, status: "COMPLETED",
+      completedLessons: 1, totalLessons: 1, courseCompleted: true });
+    const retry = await api.put(progressPath, { completed: true });
+    expect(retry.data).toEqual(done.data);
+    expect((await api.get(`${contentPath}/progress`)).data).toMatchObject({
+      completedLessonIds: [lessonId], completedLessons: 1, totalLessons: 1, courseCompleted: true,
+    });
+    const undone = await api.put(progressPath, { completed: false });
+    expect(undone.data).toMatchObject({ completed: false, status: "NOT_STARTED", courseCompleted: false });
+    expect((await api.get(publishedPath)).data.completed).toBe(false);
+
+    signInAs(env.CONTENT_TEST_TEACHER_TOKEN);
+    await deleteLesson(courseId, lessonId);
+    await deleteModule(courseId, moduleId);
+    await deleteModule(courseId, otherId);
+  }, 60_000);
 });
