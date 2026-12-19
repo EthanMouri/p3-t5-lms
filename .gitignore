@@ -46,3 +46,6 @@ NoSQL/.runtime/
 
 # Local generated authentication keys and process logs; never commit.
 .local-development/
+
+infrastructure/keys/private.pem
+infrastructure/keys/public.pem
