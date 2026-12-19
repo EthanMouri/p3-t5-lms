@@ -15,6 +15,7 @@ public final class AuthenticationPolicy {
     };
     private static final Set<String> TRUSTED_ORIGINS = Set.of(
         "http://localhost:5173", "http://127.0.0.1:5173",
+        "http://localhost:5174", "http://127.0.0.1:5174",
         "http://localhost:8080", "http://127.0.0.1:8080"
     );
 
@@ -38,8 +39,7 @@ public final class AuthenticationPolicy {
     public static boolean rejectedBrowserOrigin(String method, String path,
                                                 boolean hasCookie, String origin, String referer) {
         if (Set.of("GET", "HEAD", "OPTIONS").contains(method)) return false;
-        if (!hasCookie && !publicAuthenticationPost(method, path)
-                && origin == null && referer == null) return false;
+        if (!hasCookie && origin == null && referer == null) return false;
         if (origin != null) return !TRUSTED_ORIGINS.contains(origin);
         if (referer == null) return true;
         try {

@@ -15,6 +15,11 @@ import org.springframework.security.oauth2.server.resource.web.server.authentica
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.context.NoOpServerSecurityContextRepository;
 import reactor.core.publisher.Mono;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.CorsConfigurationSource;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
 
 @Configuration(proxyBeanMethods = false)
 @EnableWebFluxSecurity
@@ -23,6 +28,7 @@ public class GatewaySecurityConfiguration {
     SecurityWebFilterChain gatewaySecurityFilterChain(ServerHttpSecurity http) {
         ServerBearerTokenAuthenticationConverter headerConverter = new ServerBearerTokenAuthenticationConverter();
         return http
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .securityContextRepository(NoOpServerSecurityContextRepository.getInstance())
             .csrf(csrf -> csrf.disable())
             .addFilterBefore((exchange, chain) -> {
@@ -57,5 +63,24 @@ public class GatewaySecurityConfiguration {
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(
                     new ReactiveJwtAuthenticationConverterAdapter(AuthenticationPolicy.jwtConverter()))))
             .build();
+    }
+
+    @Bean
+    CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+
+        configuration.setAllowedOrigins(List.of("http://localhost:5174"));
+        configuration.setAllowedMethods(
+            List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+        );
+        configuration.setAllowedHeaders(List.of("*"));
+        configuration.setAllowCredentials(true);
+
+        UrlBasedCorsConfigurationSource source =
+            new UrlBasedCorsConfigurationSource();
+
+        source.registerCorsConfiguration("/**", configuration);
+
+        return source;
     }
 }
