@@ -30,7 +30,7 @@ public class JwtService {
             .issuer("http://127.0.0.1:8081")
             .subject(user.getUserId().toString())
             .issuedAt(now)
-            .expiresAt(now.plus(15, ChronoUnit.MINUTES))
+            .expiresAt(now.plus(2, ChronoUnit.HOURS))
             .claim("email", user.getEmail())
             .claim("roles", List.of(user.getRole().name()))
             .audience(List.of("lms-api"))

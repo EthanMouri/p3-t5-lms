@@ -94,4 +94,19 @@ public class RefreshTokenService {
 
         return generateRefreshToken(user);
     }
+
+    public void revokeRefreshToken(String rawToken) {
+
+        if (rawToken == null || rawToken.isBlank()) {
+            return;
+        }
+
+        String tokenHash = hashToken(rawToken);
+
+        refreshTokenRepository.findByTokenHash(tokenHash)
+            .ifPresent(token -> {
+                token.setRevoked(true);
+                refreshTokenRepository.save(token);
+            });
+    }
 }

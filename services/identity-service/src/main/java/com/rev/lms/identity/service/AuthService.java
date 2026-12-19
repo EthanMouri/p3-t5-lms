@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.rev.lms.identity.DTO.Request.LoginRequest;
 import com.rev.lms.identity.DTO.Response.LoginResponse;
+import com.rev.lms.identity.model.RefreshToken;
 import com.rev.lms.identity.model.User;
 import com.rev.lms.identity.repository.UserRepository;
 
@@ -42,5 +43,26 @@ public class AuthService {
     public User findById(Integer userId) {
         return userRepository.findById(userId)
             .orElseThrow(() -> new EntityNotFoundException("User not found"));
+    }
+
+    @Transactional
+    public LoginResponse refresh(String rawToken) {
+
+        RefreshToken oldToken = refreshService.validateRefreshToken(rawToken);
+        User user = oldToken.getUser();
+
+        String newRefreshToken = refreshService.rotateRefreshToken(rawToken);
+        String newAccessToken = jwtService.generateAccessToken(user);
+
+        return new LoginResponse(
+            user.getEmail(),
+            newAccessToken,
+            newRefreshToken
+        );
+    }
+
+    @Transactional
+    public void logout(String rawToken) {
+        refreshService.revokeRefreshToken(rawToken);
     }
 }
