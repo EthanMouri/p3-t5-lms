@@ -230,7 +230,7 @@ public class ContentOrganizationService {
         }
         try {
             return transactions.execute(transaction -> {
-                courses.lockCourse(context.courseId(), context.courseStatus());
+                courses.lockEditableCourse(context.courseId(), context.courseStatus());
                 return work.get();
             });
         } catch (RuntimeException failure) {

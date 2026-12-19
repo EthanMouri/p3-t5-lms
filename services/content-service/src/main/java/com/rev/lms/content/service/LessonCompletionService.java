@@ -6,6 +6,7 @@ import com.rev.lms.content.dto.response.LessonProgressResponse;
 import com.rev.lms.content.dto.response.ModuleItemSummary;
 import com.rev.lms.content.dto.response.ModuleSummary;
 import com.rev.lms.content.repository.CourseReferenceRepository;
+import com.rev.lms.content.repository.ContentOutboxRepository;
 import com.rev.lms.content.repository.LessonCompletionRepository;
 import com.rev.lms.content.repository.LessonMongoRepository;
 import com.rev.lms.content.repository.ModuleMongoRepository;
@@ -32,16 +33,19 @@ public class LessonCompletionService {
     private final LessonMongoRepository lessons;
     private final LessonCompletionRepository completion;
     private final CourseReferenceRepository courses;
+    private final ContentOutboxRepository outbox;
     private final TransactionTemplate transactions;
 
     public LessonCompletionService(CourseAccessService access, ModuleMongoRepository modules,
                                    LessonMongoRepository lessons, LessonCompletionRepository completion,
-                                   CourseReferenceRepository courses, MongoTransactionManager transactionManager) {
+                                   CourseReferenceRepository courses, MongoTransactionManager transactionManager,
+                                   ContentOutboxRepository outbox) {
         this.access = access;
         this.modules = modules;
         this.lessons = lessons;
         this.completion = completion;
         this.courses = courses;
+        this.outbox = outbox;
         this.transactions = new TransactionTemplate(transactionManager);
     }
 
@@ -76,7 +80,7 @@ public class LessonCompletionService {
         int userId = viewer.userId();
         return runTransaction(() -> {
             // Same course-scoped transaction write as lesson creation, moves and deletion.
-            courses.lockCourse(courseId, viewer.course().courseStatus());
+            courses.lockEditableCourse(courseId, viewer.course().courseStatus());
             ProgressSnapshot before = snapshot(courseId, userId);
             if (!before.requiredIds().contains(lessonId)) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Published lesson not found in this course.");
@@ -95,8 +99,12 @@ public class LessonCompletionService {
             }
 
             ProgressSnapshot after = new ProgressSnapshot(before.requiredIds(), completed);
-            // Wave 7 will write learner transition events in this same transaction.
-            // Managers' legacy "taught" flags must never publish learner completion events.
+            // Outbox rows and progress are committed together; Kafka is not called inside this transaction.
+            // Managers' legacy "taught" flags are not learner progress.
+            if (changed && value && !viewer.canManage()) {
+                outbox.recordCompletion(courseId, userId, lessonId, after.completedIds().size(),
+                        after.requiredIds().size(), !before.complete() && after.complete());
+            }
             return new LessonProgressResponse(lessonId, courseId, value,
                     value ? "COMPLETED" : "NOT_STARTED", after.completedIds().size(),
                     after.requiredIds().size(), after.complete());

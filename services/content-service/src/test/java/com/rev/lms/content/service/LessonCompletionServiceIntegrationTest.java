@@ -8,6 +8,9 @@ import com.mongodb.client.MongoClients;
 import com.rev.lms.content.client.CourseServiceClient.CourseDetails;
 import com.rev.lms.content.configuration.MongoTransactionConfiguration;
 import com.rev.lms.content.repository.ContentLocationRepository;
+import com.rev.lms.content.repository.ContentOutboxRepository;
+import com.rev.lms.content.repository.ProcessedCourseEventRepository;
+import com.rev.lms.content.events.CourseEventProcessor;
 import com.rev.lms.content.repository.CourseReferenceRepository;
 import com.rev.lms.content.repository.LessonCompletionRepository;
 import com.rev.lms.content.repository.LessonMongoRepository;
@@ -47,6 +50,8 @@ class LessonCompletionServiceIntegrationTest {
     private static LessonMongoRepository lessons;
     private static LessonCompletionRepository completions;
     private static CourseReferenceRepository courses;
+    private static ContentOutboxRepository outbox;
+    private static String temporaryOutboxCollection;
     private static ContentOrganizationService organization;
 
     private CourseAccessService access;
@@ -76,6 +81,11 @@ class LessonCompletionServiceIntegrationTest {
         lessons = new LessonMongoRepository(mongo);
         completions = new LessonCompletionRepository(mongo);
         courses = new CourseReferenceRepository(mongo);
+        String collection = "content_outbox_test_" + UUID.randomUUID().toString().replace("-", "");
+        assertFalse(mongo.collectionExists(collection));
+        mongo.createCollection(collection);
+        temporaryOutboxCollection = collection;
+        outbox = new ContentOutboxRepository(mongo, collection);
         organization = new ContentOrganizationService(modules, lessons, completions, courses, transactionManager);
     }
 
@@ -88,6 +98,9 @@ class LessonCompletionServiceIntegrationTest {
             assertFalse(mongo.exists(courseQuery(), Document.class, collection),
                     "Unexpected existing records for the temporary test course.");
         }
+        assertFalse(mongo.exists(processedCourseQuery(), Document.class, "processed_events"));
+        assertFalse(mongo.exists(Query.query(Criteria.where("payload.courseId").is(courseId())),
+                Document.class, temporaryOutboxCollection));
         safeToClean = true;
         details = new CourseDetails(courseId, "Temporary test course", TEACHER, "PUBLISHED");
         access = mock(CourseAccessService.class);
@@ -102,19 +115,26 @@ class LessonCompletionServiceIntegrationTest {
         when(access.requireProgress(otherStudent, courseId)).thenReturn(second);
         when(access.requireReader(teacher, courseId)).thenReturn(new ReaderAccess(details, TEACHER, true));
         when(access.requireProgress(teacher, courseId)).thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN));
-        service = new LessonCompletionService(access, modules, lessons, completions, courses, transactionManager);
+        service = new LessonCompletionService(access, modules, lessons, completions, courses, transactionManager, outbox);
     }
 
     @AfterEach
     void cleanup() {
         if (safeToClean) {
             for (String collection : COLLECTIONS) mongo.remove(courseQuery(), Document.class, collection);
+            mongo.remove(processedCourseQuery(), Document.class, "processed_events");
+            mongo.remove(Query.query(Criteria.where("payload.courseId").is(courseId())),
+                    Document.class, temporaryOutboxCollection);
         }
     }
 
     @AfterAll
     static void disconnect() {
-        if (client != null) client.close();
+        try {
+            if (temporaryOutboxCollection != null) mongo.dropCollection(temporaryOutboxCollection);
+        } finally {
+            if (client != null) client.close();
+        }
     }
 
     @Test
@@ -260,7 +280,7 @@ class LessonCompletionServiceIntegrationTest {
             invocation.callRealMethod();
             throw new IllegalStateException("Simulated failure after writing completion");
         }).when(failing).set(courseId(), id, STUDENT, true);
-        var failingService = new LessonCompletionService(access, modules, lessons, failing, courses, transactionManager);
+        var failingService = new LessonCompletionService(access, modules, lessons, failing, courses, transactionManager, outbox);
         assertThrows(IllegalStateException.class, () -> failingService.recordProgress(student, courseId(), id, true));
         assertFalse(completions.isCompleted(courseId(), id, STUDENT));
         assertEquals(initialRevision, revision());
@@ -275,6 +295,153 @@ class LessonCompletionServiceIntegrationTest {
         assertEquals(courseId(), locations.courseForLesson(id).orElseThrow());
         organization.deleteLesson(context, id);
         assertTrue(locations.courseForLesson(id).isEmpty());
+    }
+
+    @Test
+    void emitsOnlyLearnerCompletionTransitionsAndFinalCourseCompletion() {
+        String module = module();
+        String first = lesson(module, "First", true);
+        String second = lesson(module, "Second", true);
+        service.recordProgress(student, courseId(), first, true);
+        service.recordProgress(student, courseId(), first, true);
+        assertEquals(1, outbox.pending(50).size());
+        service.recordProgress(student, courseId(), second, true);
+        var events = outbox.pending(50);
+        assertEquals(3, events.size());
+        assertEquals(List.of("LessonCompleted", "LessonCompleted", "CourseCompleted"),
+                events.stream().map(event -> Document.parse(event.envelope()).getString("eventType")).toList());
+        assertTrue(events.stream().allMatch(event -> event.learnerKey().equals(Integer.toString(STUDENT))));
+        assertEquals(3, events.stream().map(ContentOutboxRepository.PendingEvent::eventId).distinct().count());
+        Document envelope = Document.parse(events.getLast().envelope());
+        assertEquals(1, envelope.getInteger("schemaVersion"));
+        assertNotNull(envelope.getString("occurredAt"));
+        assertNotNull(envelope.getString("traceId"));
+        Document payload = envelope.get("payload", Document.class);
+        assertEquals(courseId(), payload.getInteger("courseId"));
+        assertEquals(STUDENT, payload.getInteger("learnerId"));
+        assertEquals(2, payload.getInteger("completedLessons"));
+        service.recordProgress(student, courseId(), second, false);
+        assertEquals(3, outbox.pending(50).size());
+    }
+
+    @Test
+    void legacyTeachingFlagsNeverQueueLearnerEvents() {
+        String id = lesson(module(), "Lesson", true);
+        assertTrue(service.set(teacher, courseId(), id, true));
+        assertTrue(outbox.pending(50).isEmpty());
+        // The legacy student endpoint, however, is still real learner progress.
+        assertTrue(service.set(student, courseId(), id, true));
+        assertEquals(2, outbox.pending(50).size());
+    }
+
+    @Test
+    void failureAfterOutboxInsertRollsBackCompletionAndBothEvents() {
+        String id = lesson(module(), "Lesson", true);
+        long initialRevision = revision();
+        ContentOutboxRepository failingOutbox = spy(outbox);
+        doAnswer(invocation -> {
+            invocation.callRealMethod();
+            throw new IllegalStateException("Deliberate outbox failure");
+        }).when(failingOutbox).recordCompletion(courseId(), STUDENT, id, 1, 1, true);
+        var failingService = new LessonCompletionService(access, modules, lessons, completions,
+                courses, transactionManager, failingOutbox);
+        assertThrows(IllegalStateException.class, () -> failingService.recordProgress(student, courseId(), id, true));
+        assertFalse(completions.isCompleted(courseId(), id, STUDENT));
+        assertTrue(outbox.pending(50).isEmpty());
+        assertEquals(initialRevision, revision());
+    }
+
+    @Test
+    void actualOutboxCollectionAcceptsEventSchemaWithoutCommittingSyntheticEvents() {
+        var productionOutbox = new ContentOutboxRepository(mongo, "outbox_events");
+        Query query = Query.query(Criteria.where("payload.courseId").is(courseId()));
+        assertEquals(0, mongo.count(query, Document.class, "outbox_events"));
+        new org.springframework.transaction.support.TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            productionOutbox.recordCompletion(courseId(), STUDENT, UUID.randomUUID().toString(), 1, 1, true);
+            assertEquals(2, mongo.count(query, Document.class, "outbox_events"));
+            status.setRollbackOnly();
+        });
+        assertEquals(0, mongo.count(query, Document.class, "outbox_events"));
+    }
+
+    @Test
+    void acknowledgedOutboxEventsAreNotPendingAgain() {
+        String id = lesson(module(), "Lesson", true);
+        service.recordProgress(student, courseId(), id, true);
+        var pending = outbox.pending(50);
+        assertEquals(2, pending.size());
+        var publisher = mock(com.rev.lms.content.events.ContentEventPublisher.class);
+        new com.rev.lms.content.events.ContentOutboxRelay(outbox, publisher).publishPending();
+        assertTrue(outbox.pending(50).isEmpty());
+        for (var event : pending) {
+            Document stored = mongo.findById(event.eventId(), Document.class, temporaryOutboxCollection);
+            assertNotNull(stored);
+            assertEquals("SENT", stored.getString("status"));
+            assertNotNull(stored.getDate("sent_at"));
+            verify(publisher).publish(event);
+        }
+    }
+
+    @Test
+    void courseEventsDeduplicateAndDoNotLetStalePublicationReverseArchive() {
+        String id = lesson(module(), "Lesson", true);
+        var processed = new ProcessedCourseEventRepository(mongo);
+        var processor = new CourseEventProcessor(courses, processed, transactionManager);
+        String key = Integer.toString(courseId());
+        var time = java.time.Instant.parse("2026-01-01T12:00:00Z");
+        String publishedId = UUID.randomUUID().toString();
+        String published = courseEvent(publishedId, "CoursePublished", time, courseId());
+        processor.process(key, published);
+        long revision = revision();
+        processor.process(key, published);
+        assertEquals(revision, revision());
+        String archiveId = UUID.randomUUID().toString();
+        processor.process(key, courseEvent(archiveId, "CourseArchived", time.plusSeconds(10), courseId()));
+        processor.process(key, courseEvent(UUID.randomUUID().toString(), "CoursePublished", time.plusSeconds(1), courseId()));
+        Document stored = mongo.findOne(courseQuery(), Document.class, "course_references");
+        assertEquals("ARCHIVED", stored.getString("course_status"));
+        assertEquals(archiveId, stored.getString("last_course_event_id"));
+        assertEquals(3, mongo.count(processedCourseQuery(), Document.class, "processed_events"));
+        assertStatus(HttpStatus.CONFLICT, () -> service.recordProgress(student, courseId(), id, true));
+        assertStatus(HttpStatus.CONFLICT, () -> organization.createModule(context, "Blocked"));
+    }
+
+    @Test
+    void invalidCourseEventDoesNotChangeProjectionOrProcessedIds() {
+        var processor = new CourseEventProcessor(courses, new ProcessedCourseEventRepository(mongo), transactionManager);
+        String event = courseEvent(UUID.randomUUID().toString(), "CoursePublished", java.time.Instant.now(), courseId());
+        assertThrows(IllegalArgumentException.class, () -> processor.process("999", event));
+        assertFalse(mongo.exists(courseQuery(), Document.class, "course_references"));
+        assertEquals(0, mongo.count(processedCourseQuery(), Document.class, "processed_events"));
+    }
+
+    @Test
+    void failedConsumerTransactionRollsBackProjectionAndProcessedEventId() {
+        module();
+        long initialRevision = revision();
+        String eventId = UUID.randomUUID().toString();
+        var failing = spy(new ProcessedCourseEventRepository(mongo));
+        doAnswer(invocation -> {
+            invocation.callRealMethod();
+            throw new IllegalStateException("Deliberate consumer failure");
+        }).when(failing).record(eventId, courseId());
+        var processor = new CourseEventProcessor(courses, failing, transactionManager);
+        String message = courseEvent(eventId, "CourseArchived", java.time.Instant.now(), courseId());
+        assertThrows(IllegalStateException.class, () -> processor.process(Integer.toString(courseId()), message));
+        Document stored = mongo.findOne(courseQuery(), Document.class, "course_references");
+        assertEquals("PUBLISHED", stored.getString("course_status"));
+        assertEquals(initialRevision, revision());
+        assertEquals(0, mongo.count(processedCourseQuery(), Document.class, "processed_events"));
+    }
+
+    private Query processedCourseQuery() {
+        return Query.query(Criteria.where("course_id").is(courseId()).and("consumer_name").is("content-service"));
+    }
+
+    private static String courseEvent(String id, String type, java.time.Instant time, int courseId) {
+        return new Document("eventId", id).append("eventType", type).append("occurredAt", time.toString())
+                .append("schemaVersion", 1).append("traceId", "test-trace")
+                .append("payload", new Document("courseId", courseId)).toJson();
     }
 
     private String module() { return organization.createModule(context, "Module").id(); }
