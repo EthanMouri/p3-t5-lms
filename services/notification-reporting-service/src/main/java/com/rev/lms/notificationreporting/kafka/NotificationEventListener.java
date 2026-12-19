@@ -4,12 +4,13 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rev.lms.notificationreporting.domain.NotificationType;
 import com.rev.lms.notificationreporting.domain.ProcessedEvent;
 import com.rev.lms.notificationreporting.repository.ProcessedEventRepository;
 import com.rev.lms.notificationreporting.service.NotificationService;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 public class NotificationEventListener {
@@ -45,14 +46,14 @@ public class NotificationEventListener {
             Integer recipientId = integer(payload, "learnerId", "studentId", "userId");
             if (recipientId != null) {
                 switch (eventType) {
-                    case "enrollmentConfirmed" -> notificationService.createSystemNotification(recipientId,
+                    case "EnrollmentConfirmed" -> notificationService.createSystemNotification(recipientId,
                             NotificationType.ENROLLMENT,
-                            "enrollment Confirmed",
+                            "Enrollment Confirmed",
                             "You have been enrolled in the course.",
                             eventId);
-                    case "enrollmentRejected" -> notificationService.createSystemNotification(recipientId,
+                    case "EnrollmentRejected" -> notificationService.createSystemNotification(recipientId,
                             NotificationType.ENROLLMENT,
-                            "enrollment Rejected",
+                            "Enrollment Rejected",
                             "Your enrollment request was rejected.",
                             eventId);
                     case "AssessmentGraded" -> notificationService.createSystemNotification(recipientId,

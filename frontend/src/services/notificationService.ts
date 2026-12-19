@@ -1,30 +1,36 @@
+import axios from 'axios';
+import api from '../api/axios';
 import type {
-  AppNotification, CreateNotificationInput, CurrentUser, SentNotification
+  AppNotification, CreateNotificationInput, SentNotification,
 } from '../components/notifications/types';
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
-const BASE = '/api/notifications';
+const BASE = '/notifications'; // axios baseURL is already /api
 
-function headers(): HeadersInit{
-    return{
-        'Content-Type': 'application/json'
-    };
+// Turns an axios failure into a readable Error for the UI.
+function errorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    const body = error.response?.data as
+      | { message?: string; fieldErrors?: Record<string, string> }
+      | undefined;
+    const fieldMsg = body?.fieldErrors ? Object.values(body.fieldErrors)[0] : undefined;
+    return body?.message ?? fieldMsg ?? `Request failed (${error.response?.status ?? 'network error'})`;
+  }
+  return error instanceof Error ? error.message : 'Request failed';
 }
 
-async function request<T>(_user: CurrentUser, path: string, init: RequestInit = {}): Promise<T>{
-    const res = await fetch(BASE + path, {...init, headers: headers()});
-    if(!res.ok){
-        const body = await res.json().catch(() => null);
-        const fieldMsg = body?.fieldErrors ? Object.values(body.fieldErrors)[0] : null;
-        throw new Error(body?.message ?? fieldMsg ?? `Request failed (${res.status})`);
-    }
-    return res.status === 204 ? (undefined as T) : res.json();
+async function send<T>(call: Promise<{ data: T }>): Promise<T> {
+  try {
+    return (await call).data;
+  } catch (error) {
+    throw new Error(errorMessage(error));
+  }
 }
 
-const toInbox = (n: AppNotification): AppNotification => ({...n, createdAt: new Date(n.createdAt)});
-const toSent = (n: SentNotification): SentNotification => ({...n, createdAt: new Date(n.createdAt)});
+const toInbox = (n: AppNotification): AppNotification => ({ ...n, createdAt: new Date(n.createdAt) });
+const toSent = (n: SentNotification): SentNotification => ({ ...n, createdAt: new Date(n.createdAt) });
 
-//Mock data
+// Mock data
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000);
 
 let mockInbox: AppNotification[] = [
@@ -42,46 +48,43 @@ let mockSent: SentNotification[] = [
 
 const delay = <T,>(value: T) => new Promise<T>((resolve) => setTimeout(() => resolve(value), 150));
 
-//API
+// API
 
-export async function getInbox(user: CurrentUser): Promise<AppNotification[]>{
-    if(USE_MOCK) return delay(mockInbox.map((n) => ({...n})));
-    const data = await request<AppNotification[]>(user, '');
-    return data.map(toInbox);
+export async function getInbox(): Promise<AppNotification[]> {
+  if (USE_MOCK) return delay(mockInbox.map((n) => ({ ...n })));
+  const data = await send(api.get<AppNotification[]>(BASE));
+  return data.map(toInbox);
 }
 
-export async function getUnreadCount(user: CurrentUser): Promise<number> {
+export async function getUnreadCount(): Promise<number> {
   if (USE_MOCK) return delay(mockInbox.filter((n) => !n.read).length);
-  const data = await request<{ count: number }>(user, '/unread-count');
+  const data = await send(api.get<{ count: number }>(`${BASE}/unread-count`));
   return data.count;
 }
 
-export async function markRead(user: CurrentUser, id: number): Promise<void> {
+export async function markRead(id: number): Promise<void> {
   if (USE_MOCK) {
     mockInbox = mockInbox.map((n) => (n.id === id ? { ...n, read: true } : n));
     return delay(undefined);
   }
-  return request(user, `/${id}/read`, { method: 'PATCH' });
+  await send(api.patch(`${BASE}/${id}/read`));
 }
 
-export async function markAllRead(user: CurrentUser): Promise<void> {
+export async function markAllRead(): Promise<void> {
   if (USE_MOCK) {
     mockInbox = mockInbox.map((n) => ({ ...n, read: true }));
     return delay(undefined);
   }
-  return request(user, '/read-all', { method: 'PATCH' });
+  await send(api.patch(`${BASE}/read-all`));
 }
 
-export async function getSent(user: CurrentUser): Promise<SentNotification[]> {
+export async function getSent(): Promise<SentNotification[]> {
   if (USE_MOCK) return delay(mockSent.map((n) => ({ ...n })));
-  const data = await request<SentNotification[]>(user, '/sent');
+  const data = await send(api.get<SentNotification[]>(`${BASE}/sent`));
   return data.map(toSent);
 }
 
-export async function createNotification(
-  user: CurrentUser,
-  input: CreateNotificationInput,
-): Promise<SentNotification> {
+export async function createNotification(input: CreateNotificationInput): Promise<SentNotification> {
   if (USE_MOCK) {
     const created: SentNotification = {
       id: Date.now(),
@@ -96,14 +99,14 @@ export async function createNotification(
     mockSent = [created, ...mockSent];
     return delay(created);
   }
-  const data = await request<SentNotification>(user, '', { method: 'POST', body: JSON.stringify(input) });
+  const data = await send(api.post<SentNotification>(BASE, input));
   return toSent(data);
 }
 
-export async function deleteNotification(user: CurrentUser, id: number): Promise<void> {
+export async function deleteNotification(id: number): Promise<void> {
   if (USE_MOCK) {
     mockSent = mockSent.filter((n) => n.id !== id);
     return delay(undefined);
   }
-  return request(user, `/${id}`, { method: 'DELETE' });
+  await send(api.delete(`${BASE}/${id}`));
 }

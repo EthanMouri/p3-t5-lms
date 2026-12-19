@@ -1,82 +1,84 @@
-import { useEffect, useMemo, useState } from "react";
-import { LuCheckCheck, LuTrash2 } from "react-icons/lu";
+import { useEffect, useMemo, useState } from 'react';
+import { LuCheckCheck, LuTrash2 } from 'react-icons/lu';
 import {
-  deleteNotification, getInbox, getSent, markAllRead, markRead
+  deleteNotification, getInbox, getSent, markAllRead, markRead,
 } from '../../services/notificationService';
 import '../dashboards/Home.css';
 import CreateNotificationForm from './CreateNotificationForm';
 import NotificationItem from './NotificationItem';
 import './notifications.css';
-import { timeAgo, typeMeta } from "./notificationUtils";
+import { timeAgo, typeMeta } from './notificationUtils';
 import type {
-  AppNotification, CourseOption, CurrentUser, NotificationType, SentNotification
+  AppNotification, CourseOption, CurrentUser, NotificationType, SentNotification,
 } from './types';
 
 type Tab = 'inbox' | 'sent' | 'create';
 
-interface Props{
-    user: CurrentUser;
-    courses?: CourseOption[];
+interface Props {
+  user: CurrentUser;
+  courses?: CourseOption[];
 }
 
-export default function NotificationCenter({user, courses = []}: Props){
-    const {id, role} = user;
-    const me = useMemo(() => ({id, role}), [id, role]);
-    
-    const canSend = me.role === 'teacher' || me.role === 'admin';
-    const [tab, setTab] = useState<Tab>('inbox');
+export default function NotificationCenter({ user, courses = [] }: Props) {
+  // Only the role is needed here; the backend identifies the user from the JWT.
+  const canSend = user.role === 'teacher' || user.role === 'admin';
+  const [tab, setTab] = useState<Tab>('inbox');
 
-    const [inbox, setInbox] = useState<AppNotification[]>([]);
-    const [unreadOnly, setUnreadOnly] = useState(false);
-    const [typeFilter, setTypeFilter] = useState<NotificationType | 'ALL'>(('ALL'));
-    const [expandedId, setExpandedId] = useState<number | null>(null);
+  // Inbox state
+  const [inbox, setInbox] = useState<AppNotification[]>([]);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [typeFilter, setTypeFilter] = useState<NotificationType | 'ALL'>('ALL');
+  const [expandedId, setExpandedId] = useState<number | null>(null);
 
-    // Sent state
-    const [sent, setSent] = useState<SentNotification[]>([]);
-    const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  // Sent state
+  const [sent, setSent] = useState<SentNotification[]>([]);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        Promise.all([getInbox(me), canSend ? getSent(me) : Promise.resolve([])])
-        .then(([inboxData, sentData]) => {setInbox(inboxData); setSent(sentData);})
-        .catch((e: Error) => setError(e.message))
-        .finally(() => setLoading(false));
-    }, [me, canSend]);
+  useEffect(() => {
+    Promise.all([getInbox(), canSend ? getSent() : Promise.resolve([])])
+      .then(([inboxData, sentData]) => {
+        setInbox(inboxData);
+        setSent(sentData);
+      })
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [canSend]);
 
-    const unreadCount = inbox.filter((n) => !n.read).length;
-    
-    const visibleInbox = useMemo(
-        () => inbox.filter((n) => 
-        (!unreadOnly || !n.read) && (typeFilter === 'ALL' || n.type === typeFilter)),
-        [inbox, unreadOnly, typeFilter],
-    );
+  const unreadCount = inbox.filter((n) => !n.read).length;
 
-    const openNotification = (n: AppNotification) => {
-        setExpandedId((id) => (id === n.id ? null : n.id));
-        if(!n.read){
-            setInbox((prev) => prev.map((x) => (x.id === n.id ? {...x, read: true} : x)));
-            markRead(me, n.id).catch(() => { /* it'll show as unread again on next load */ });
-        }
-    };
+  const visibleInbox = useMemo(
+    () => inbox.filter((n) =>
+      (!unreadOnly || !n.read) && (typeFilter === 'ALL' || n.type === typeFilter)),
+    [inbox, unreadOnly, typeFilter],
+  );
 
-    const handleMarkAll = () => {
-        setInbox((prev) => prev.map((n) => ({ ...n, read: true })));
-        markAllRead(me).catch(() => { /* ignore */ });
-    };
+  const openNotification = (n: AppNotification) => {
+    setExpandedId((current) => (current === n.id ? null : n.id));
+    if (!n.read) {
+      setInbox((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+      markRead(n.id).catch(() => { /* it will show as unread again on the next load */ });
+    }
+  };
 
-    const handleDelete = async (id: number) => {
-        setConfirmDeleteId(null);
-        try {
-        await deleteNotification(me, id);
-        setSent((prev) => prev.filter((n) => n.id !== id));
-        } catch (e) {
-        setError(e instanceof Error ? e.message : 'Could not delete.');
-        }
-    };
+  const handleMarkAll = () => {
+    setInbox((prev) => prev.map((n) => ({ ...n, read: true })));
+    markAllRead().catch(() => { /* ignore */ });
+  };
 
-    const audienceLabel = (n: SentNotification) => {
+  const handleDelete = async (id: number) => {
+    setConfirmDeleteId(null);
+    try {
+      await deleteNotification(id);
+      setSent((prev) => prev.filter((n) => n.id !== id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not delete.');
+    }
+  };
+
+  const audienceLabel = (n: SentNotification) => {
     switch (n.audienceType) {
       case 'ALL': return 'Everyone';
       case 'ROLE': return `All ${n.targetRole?.toLowerCase()}s`;
@@ -99,7 +101,9 @@ export default function NotificationCenter({user, courses = []}: Props){
         <div>
           <h1 className="page-title">Notifications</h1>
           <p className="page-subtitle">
-            {canSend ? 'Read your notifications and send updates to your learners' : 'Scores, announcements and reminders from your courses'}
+            {canSend
+              ? 'Read your notifications and send updates to your learners'
+              : 'Scores, announcements and reminders from your courses'}
           </p>
         </div>
       </div>
@@ -122,14 +126,22 @@ export default function NotificationCenter({user, courses = []}: Props){
 
         {tab === 'inbox' && (
           <div className="filters">
-            <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as NotificationType | 'ALL')} aria-label="Type">
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value as NotificationType | 'ALL')}
+              aria-label="Type"
+            >
               <option value="ALL">All types</option>
               {Object.entries(typeMeta).map(([value, meta]) => (
                 <option key={value} value={value}>{meta.label}</option>
               ))}
             </select>
             <label className="checkbox">
-              <input type="checkbox" checked={unreadOnly} onChange={(e) => setUnreadOnly(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={unreadOnly}
+                onChange={(e) => setUnreadOnly(e.target.checked)}
+              />
               Unread only
             </label>
             <button className="btn btn-ghost" onClick={handleMarkAll} disabled={unreadCount === 0}>
@@ -183,7 +195,11 @@ export default function NotificationCenter({user, courses = []}: Props){
                     <button className="btn btn-ghost" onClick={() => setConfirmDeleteId(null)}>Cancel</button>
                   </div>
                 ) : (
-                  <button className="icon-btn" onClick={() => setConfirmDeleteId(n.id)} aria-label="Delete notification">
+                  <button
+                    className="icon-btn"
+                    onClick={() => setConfirmDeleteId(n.id)}
+                    aria-label="Delete notification"
+                  >
                     <LuTrash2 />
                   </button>
                 )}
@@ -196,7 +212,7 @@ export default function NotificationCenter({user, courses = []}: Props){
       {tab === 'create' && canSend && (
         <div className="notif-panel notif-panel-padded">
           <CreateNotificationForm
-            user={me}
+            user={user}
             courses={courses}
             onCreated={(n: SentNotification) => setSent((prev) => [n, ...prev])}
           />

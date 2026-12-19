@@ -1,25 +1,29 @@
 package com.rev.lms.notificationreporting.controller;
 
-import com.rev.lms.notificationreporting.dto.CreateNotificationRequest;
-import com.rev.lms.notificationreporting.dto.NotificationResponse;
-import com.rev.lms.notificationreporting.dto.SentNotificationResponse;
-import com.rev.lms.notificationreporting.dto.UnreadCountResponse;
-import com.rev.lms.notificationreporting.service.NotificationService;
-import jakarta.validation.Valid;
 import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+
+import com.rev.lms.notificationreporting.dto.CreateNotificationRequest;
+import com.rev.lms.notificationreporting.dto.NotificationResponse;
+import com.rev.lms.notificationreporting.dto.SentNotificationResponse;
+import com.rev.lms.notificationreporting.dto.UnreadCountResponse;
+import com.rev.lms.notificationreporting.service.NotificationService;
+
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping({"/api/notifications", "/api/v1/notifications"})
@@ -31,54 +35,49 @@ public class NotificationController {
     }
 
     @GetMapping
-    public List<NotificationResponse> inbox(
-            @RequestHeader(value = "X-User-Id", required = false) Integer userId) {
-        return notifications.inbox(userId);
+    public List<NotificationResponse> inbox(@AuthenticationPrincipal Jwt jwt) {
+        return notifications.inbox(currentUserId(jwt));
     }
 
     @GetMapping("/unread-count")
-    public UnreadCountResponse unreadCount(
-            @RequestHeader(value = "X-User-Id", required = false) Integer userId) {
-        return notifications.unreadCount(userId);
+    public UnreadCountResponse unreadCount(@AuthenticationPrincipal Jwt jwt) {
+        return notifications.unreadCount(currentUserId(jwt));
     }
 
     @PatchMapping("/{id}/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void markRead(@PathVariable Integer id,
-                         @RequestHeader(value = "X-User-Id", required = false) Integer userId) {
-        notifications.markRead(id, userId);
+                         @AuthenticationPrincipal Jwt jwt) {
+        notifications.markRead(id, currentUserId(jwt));
     }
 
     @PatchMapping("/read-all")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void markAllRead(@RequestHeader(value = "X-User-Id", required = false) Integer userId) {
-        notifications.markAllRead(userId);
+    public void markAllRead(@AuthenticationPrincipal Jwt jwt) {
+        notifications.markAllRead(currentUserId(jwt));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public SentNotificationResponse create(@Valid @RequestBody CreateNotificationRequest request,
-                                           @RequestHeader(value = "X-User-Id", required = false) Integer userId,
+                                           @AuthenticationPrincipal Jwt jwt,
                                            Authentication authentication) {
-        requireUserId(userId);
         boolean admin = hasRole(authentication, "ROLE_ADMIN");
         boolean teacher = hasRole(authentication, "ROLE_TEACHER");
-        return notifications.create(request, userId, admin, teacher);
+        return notifications.create(request, currentUserId(jwt), admin, teacher);
     }
 
     @GetMapping("/sent")
-    public List<SentNotificationResponse> sent(
-            @RequestHeader(value = "X-User-Id", required = false) Integer userId) {
-        return notifications.sent(userId);
+    public List<SentNotificationResponse> sent(@AuthenticationPrincipal Jwt jwt) {
+        return notifications.sent(currentUserId(jwt));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Integer id,
-                       @RequestHeader(value = "X-User-Id", required = false) Integer userId,
+                       @AuthenticationPrincipal Jwt jwt,
                        Authentication authentication) {
-        requireUserId(userId);
-        notifications.delete(id, userId, hasRole(authentication, "ROLE_ADMIN"));
+        notifications.delete(id, currentUserId(jwt), hasRole(authentication, "ROLE_ADMIN"));
     }
 
     private static boolean hasRole(Authentication authentication, String role) {
@@ -86,7 +85,13 @@ public class NotificationController {
                 .anyMatch(authority -> authority.getAuthority().equals(role));
     }
 
-    private static void requireUserId(Integer userId) {
-        if (userId == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing X-User-Id");
+
+    private static Integer currentUserId(Jwt jwt) {
+    if (jwt == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not authenticated");
+    try {
+        return Integer.valueOf(jwt.getSubject());
+    } catch (NumberFormatException e) {
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token subject");
     }
+}
 }

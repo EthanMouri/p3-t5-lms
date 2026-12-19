@@ -1,5 +1,14 @@
 package com.rev.lms.notificationreporting.service;
 
+import java.time.Instant;
+import java.util.List;
+import java.util.Locale;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
 import com.rev.lms.notificationreporting.domain.Audience;
 import com.rev.lms.notificationreporting.domain.Notification;
 import com.rev.lms.notificationreporting.domain.NotificationRecipient;
@@ -12,13 +21,6 @@ import com.rev.lms.notificationreporting.dto.UnreadCountResponse;
 import com.rev.lms.notificationreporting.repository.NotificationRecipientRepository;
 import com.rev.lms.notificationreporting.repository.NotificationRepository;
 import com.rev.lms.notificationreporting.repository.OutboxEventRepository;
-import java.time.Instant;
-import java.util.List;
-import java.util.Locale;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class NotificationService {
@@ -36,19 +38,16 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public List<NotificationResponse> inbox(Integer userId) {
-        requireUserId(userId);
         return recipients.findInbox(userId).stream().map(NotificationResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
     public UnreadCountResponse unreadCount(Integer userId) {
-        requireUserId(userId);
         return new UnreadCountResponse(recipients.countByUserIdAndReadAtIsNull(userId));
     }
 
     @Transactional
     public void markRead(Integer notificationId, Integer userId) {
-        requireUserId(userId);
         NotificationRecipient recipient = recipients
                 .findByNotificationIdAndUserId(notificationId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Notification not found"));
@@ -59,7 +58,6 @@ public class NotificationService {
 
     @Transactional
     public int markAllRead(Integer userId) {
-        requireUserId(userId);
         return recipients.markAllRead(userId, Instant.now());
     }
 
@@ -136,7 +134,6 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public List<SentNotificationResponse> sent(Integer creatorId) {
-        requireUserId(creatorId);
         return notifications.findByCreatedByOrderByCreatedAtDesc(creatorId).stream()
                 .map(notification -> SentNotificationResponse.from(notification,
                         recipients.countByNotificationId(notification.getId()),
@@ -146,7 +143,6 @@ public class NotificationService {
 
     @Transactional
     public void delete(Integer notificationId, Integer userId, boolean admin) {
-        requireUserId(userId);
         Notification notification = notifications.findById(notificationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Notification not found"));
         if (!admin && !userId.equals(notification.getCreatedBy())) {
@@ -154,11 +150,5 @@ public class NotificationService {
         }
         recipients.deleteByNotificationId(notificationId);
         notifications.delete(notification);
-    }
-
-    private static void requireUserId(Integer userId) {
-        if (userId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing X-User-Id");
-        }
     }
 }
