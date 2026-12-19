@@ -7,6 +7,7 @@ import java.util.Base64;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.rev.lms.identity.model.RefreshToken;
 import com.rev.lms.identity.model.User;
@@ -61,5 +62,36 @@ public class RefreshTokenService {
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("SHA-256 is unavailable", exception);
         }
+    }
+
+    public RefreshToken validateRefreshToken(String rawToken) {
+
+        String tokenHash = hashToken(rawToken);
+
+        RefreshToken refreshToken = refreshTokenRepository.findByTokenHash(tokenHash)
+            .orElseThrow(() -> new IllegalArgumentException("Invalid refresh token"));
+
+        if (refreshToken.isRevoked()) {
+            throw new IllegalArgumentException("Refresh token has been revoked");
+        }
+
+        if (refreshToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new IllegalArgumentException("Refresh token has expired");
+        }
+
+        return refreshToken;
+    }
+
+    @Transactional
+    public String rotateRefreshToken(String rawToken) {
+
+        RefreshToken oldToken = validateRefreshToken(rawToken);
+
+        oldToken.setRevoked(true);
+        refreshTokenRepository.save(oldToken);
+
+        User user = oldToken.getUser();
+
+        return generateRefreshToken(user);
     }
 }

@@ -16,5 +16,5 @@ export const getCurrentUser = async () => {
 }
 
 export const logout = async () => {
-    return api.post("auth/logout");
+    return api.post("/api/auth/logout");
 }

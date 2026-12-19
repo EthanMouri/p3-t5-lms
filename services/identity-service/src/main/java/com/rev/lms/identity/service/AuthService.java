@@ -38,4 +38,9 @@ public class AuthService {
 
         return new LoginResponse(user.getEmail(), accessToken, refreshToken);
     }
+
+    public User findById(Integer userId) {
+        return userRepository.findById(userId)
+            .orElseThrow(() -> new EntityNotFoundException("User not found"));
+    }
 }

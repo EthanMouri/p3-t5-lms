@@ -5,6 +5,7 @@ import java.time.Duration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -12,7 +13,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.rev.lms.identity.DTO.Request.LoginRequest;
 import com.rev.lms.identity.DTO.Response.LoginResponse;
+import com.rev.lms.identity.DTO.Response.UserResponse;
+import com.rev.lms.identity.model.User;
 import com.rev.lms.identity.service.AuthService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -47,5 +52,22 @@ public class AuthController {
             .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
             .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
             .body(result.email());
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<UserResponse> getCurrentUser(@AuthenticationPrincipal Jwt jwt) {
+        Integer userId = Integer.valueOf(jwt.getSubject());
+
+        User user = authService.findById(userId);
+
+        UserResponse response = new UserResponse(
+            user.getUserId(),
+            user.getEmail(),
+            user.getFirstName(),
+            user.getLastName(),
+            user.getRole().name()
+        );
+
+        return ResponseEntity.ok(response);
     }
 }
