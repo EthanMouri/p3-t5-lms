@@ -148,6 +148,7 @@ Original Java source under backend/ and Project 2 documents under docs/ are migr
 
 - Check .local-development/logs/<application-name>.log for a local Java startup failure; check docker compose logs from infrastructure/docker for database or Kafka failures. The local launcher stops only its own child processes on failure.
 - If config import fails, start configuration-server first. If JWT validation fails, ensure identity-service is running and local public/private keys are present.
+- If the browser reports Axios "Unsupported protocol c:", `VITE_API_URL` is being read as a Windows filesystem path instead of an API URL. Set it to `/api` (or an absolute HTTP(S) URL) and restart Vite; the frontend warns and falls back to `/api` for invalid values.
 - Never commit .env files, local signing keys, or logs. Docker Compose has already interpreted the database values; do not source its .env as a shell script.
 - If a port is occupied, stop the previous process before starting another. Do not change shared port assignments without coordinating.
 - Only for an intentional, disposable test reset: stop Spring Boot and the frontend, then from infrastructure/docker run docker compose down --volumes. This deletes all three local Docker data volumes, including databases and Kafka data. The next startup reseeds empty databases. Back up anything valuable first; this is never part of normal daily startup.

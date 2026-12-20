@@ -1,7 +1,30 @@
 import axios from "axios";
 
+const configuredApiBaseUrl = import.meta.env.VITE_API_URL?.trim();
+const apiBaseUrl = (() => {
+    if (!configuredApiBaseUrl) {
+        return "/api";
+    }
+
+    if (configuredApiBaseUrl.startsWith("/") && !configuredApiBaseUrl.startsWith("//")) {
+        return configuredApiBaseUrl;
+    }
+
+    try {
+        const url = new URL(configuredApiBaseUrl);
+        if (url.protocol === "http:" || url.protocol === "https:") {
+            return configuredApiBaseUrl;
+        }
+    } catch {
+        // Fall through to the local Vite proxy for invalid configuration.
+    }
+
+    console.warn("Invalid VITE_API_URL; expected an absolute HTTP(S) URL or a relative path. Using /api.");
+    return "/api";
+})();
+
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || "/api",
+    baseURL: apiBaseUrl,
     withCredentials: true,
     headers: {
         "Content-Type": "application/json",
@@ -9,7 +32,7 @@ const api = axios.create({
 });
 
 const refreshApi = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || "/api",
+    baseURL: apiBaseUrl,
     withCredentials: true,
 });
 
