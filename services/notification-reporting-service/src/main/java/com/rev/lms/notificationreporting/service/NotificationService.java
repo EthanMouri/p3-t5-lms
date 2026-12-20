@@ -52,6 +52,7 @@ public class NotificationService {
                 .findByNotificationIdAndUserId(notificationId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Notification not found"));
         recipient.markRead();
+        recipients.save(recipient);
         outbox.save(new OutboxEvent("Notification", notificationId.toString(), "NotificationRead",
                 "{\"notificationId\":" + notificationId + ",\"recipientId\":" + userId + "}"));
     }
@@ -86,7 +87,7 @@ public class NotificationService {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "targetClassId is required");
                 }
                 notification.setTargetClassId(request.targetClassId());
-                yield List.of();
+                yield recipients.findDistinctUserIdsByTargetClassId(request.targetClassId());
             }
             case ROLE -> {
                 if (!admin) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only admins can notify a role");
@@ -101,18 +102,13 @@ public class NotificationService {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown role");
                 }
                 notification.setTargetRole(role);
-                yield List.of();
+                yield recipients.findDistinctUserIdsByTargetRole(role);
             }
             case ALL -> {
                 if (!admin) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only admins can notify everyone");
-                yield List.of();
+                yield recipients.findDistinctUserIds();
             }
         };
-
-        if (request.audienceType() != Audience.USER && recipientIds.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Recipient resolution requires a local audience projection");
-        }
         notifications.save(notification);
         recipients.saveAll(recipientIds.stream()
                 .distinct()

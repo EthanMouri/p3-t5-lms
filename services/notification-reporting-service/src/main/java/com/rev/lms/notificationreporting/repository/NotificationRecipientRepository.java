@@ -18,6 +18,17 @@ public interface NotificationRecipientRepository extends JpaRepository<Notificat
     long countByNotificationId(Integer notificationId);
     long countByNotificationIdAndReadAtIsNull(Integer notificationId);
 
+    @Query("SELECT DISTINCT r.userId FROM NotificationRecipient r JOIN r.notification n " +
+           "WHERE n.targetClassId = :classId")
+    List<Integer> findDistinctUserIdsByTargetClassId(@Param("classId") Integer classId);
+
+    @Query("SELECT DISTINCT r.userId FROM NotificationRecipient r JOIN r.notification n " +
+           "WHERE n.targetRole = :role")
+    List<Integer> findDistinctUserIdsByTargetRole(@Param("role") String role);
+
+    @Query("SELECT DISTINCT r.userId FROM NotificationRecipient r")
+    List<Integer> findDistinctUserIds();
+
     @Modifying(clearAutomatically = true)
     @Query("UPDATE NotificationRecipient r SET r.readAt = :now WHERE r.userId = :userId AND r.readAt IS NULL")
     int markAllRead(@Param("userId") Integer userId, @Param("now") Instant now);
