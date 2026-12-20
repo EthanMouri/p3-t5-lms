@@ -25,7 +25,6 @@ const EMPTY_COURSES: Course[] = [];
 export default function Home(){
     const {user} = useAuth();
     const role = (user?.role.toLowerCase() ?? 'student') as Role;
-    const me = {id: user?.userId ?? 0, role: (user?.role.toLowerCase() ?? 'student') as Role};
     const [courseLoadState, setCourseLoadState] = useState<CourseLoadState>({
         key: '',
         courses: [],
@@ -128,7 +127,7 @@ return(
                 {(role === 'teacher' || role === 'admin') && (
                     <button className="btn btn-primary" onClick={handleCreate}>Create Courses</button>
                 )}
-                <NotificationBell user={me} onViewAll={() => navigate(`/notifications`)} />
+                <NotificationBell onViewAll={() => navigate(`/notifications`)} />
             </div>
         </div>
 

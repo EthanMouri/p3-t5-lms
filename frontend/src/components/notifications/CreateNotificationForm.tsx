@@ -71,7 +71,7 @@ export default function CreateNotificationForm({ user, courses, onCreated }: Pro
 
     setSubmitting(true);
     try {
-      const created = await createNotification(user, input);
+      const created = await createNotification(input);
       onCreated(created);
       setSuccess(`Sent to ${created.recipientCount} ${created.recipientCount === 1 ? 'person' : 'people'}.`);
       setTitle('');

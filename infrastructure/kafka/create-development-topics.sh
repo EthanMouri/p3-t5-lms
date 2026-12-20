@@ -4,9 +4,9 @@ repository_directory="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repository_directory/infrastructure/docker"
 export MSYS_NO_PATHCONV=1
 topics=(
-    lms.saga.enrolment.commands
-    lms.saga.enrolment.replies
-    lms.enrolment.events
+    lms.saga.enrollment.commands
+    lms.saga.enrollment.replies
+    lms.enrollment.events
     lms.course.events
     lms.content.events
     lms.assessment.events

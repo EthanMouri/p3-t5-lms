@@ -25,7 +25,7 @@ Document status: Draft v1.0 for team review. Baseline: Project P2 modular monoli
 ## 1. Scope, baseline and decisions
 
 ### 1.1 Product
-A corporate Learning and Training Management System (LMS) for three roles: Administrator, Trainer and Learner. Capabilities: identity, course catalogue and curriculum, learning content and progress, enrolment, assessment (with AI-assisted question drafting), reviews, notifications and reporting.
+A corporate Learning and Training Management System (LMS) for three roles: Administrator, Trainer and Learner. Capabilities: identity, course catalogue and curriculum, learning content and progress, enrollment, assessment (with AI-assisted question drafting), reviews, notifications and reporting.
 
 ### 1.2 Baseline (P2 monolith → P3 microservices)
 The P2 monolith has six logical modules in one Spring Boot JAR and one shared database. P3 keeps the same six business capabilities and splits them into deployable services.
@@ -33,9 +33,9 @@ The P2 monolith has six logical modules in one Spring Boot JAR and one shared da
 | P2 module (monolith) | P3 service | Change |
 |---|---|---|
 | M1 Identity, Users & Roles | identity-service | Owns JWT issuance (RS256), JWKS, users, roles, refresh tokens |
-| M2 Course & Curriculum | course-service | Owns courses and categories; answers course-validation commands for the enrolment saga |
+| M2 Course & Curriculum | course-service | Owns courses and categories; answers course-validation commands for the enrollment saga |
 | M3 Learning Content & Delivery | content-service | Owns modules, lessons, progress and completion |
-| M4 Enrolment & Assessment | enrolment-assessment-service | Owns enrolments (saga orchestrator), assessments, questions, attempts; hosts Spring AI quiz drafting |
+| M4 enrollment & Assessment | enrollment-assessment-service | Owns enrollments (saga orchestrator), assessments, questions, attempts; hosts Spring AI quiz drafting |
 | M5 Reviews & Learner Feedback | review-service | Owns reviews and a local eligibility projection built from events |
 | M6 Notifications & Reporting | notification-reporting-service | Owns notifications, idempotency log and admin metrics |
 | (new) Platform | api-gateway, config-server | Routing, JWT validation, RBAC, rate limiting, Swagger aggregation, central configuration |
@@ -44,7 +44,7 @@ The P2 monolith has six logical modules in one Spring Boot JAR and one shared da
 1. "product-catalog, sprint-catalog" in the request is read as **Product Backlog** and **Sprint Backlog**.
 2. Two sprints of five working days each, six engineers. One point is one member half-day (about four focused hours), so capacity is 6 members × 10 half-days = 60 points per sprint. Sprint 1 commits 55 points and Sprint 2 commits 60 points, which leaves little buffer. Items that do not fit are listed as **Stretch** with a cut order in the workbook.
 3. Database per service replaces the P2 shared database. The P2 `team_id` isolation is not needed because P3 is one team, and independent databases are a core microservice rule.
-4. The enrolment API becomes asynchronous: `POST` returns `202 Accepted` with status `PENDING`, and the client polls `GET` until `CONFIRMED` or `REJECTED`. This is the cost of a saga.
+4. The enrollment API becomes asynchronous: `POST` returns `202 Accepted` with status `PENDING`, and the client polls `GET` until `CONFIRMED` or `REJECTED`. This is the cost of a saga.
 5. Service discovery uses Docker Compose DNS names. Eureka is not added because Kubernetes will replace it later.
 6. Spring AI is used for assessment question drafting. The model provider is configurable and a deterministic stub is used in test and CI, so the build never depends on a paid API.
 7. Kafka runs in KRaft mode with a single broker in dev and stage. Partitions and replication factor are configurable for a real cluster.
@@ -69,21 +69,21 @@ The P2 monolith has six logical modules in one Spring Boot JAR and one shared da
 | FR-008 | Search published courses with filters, sorting and pagination | LEARNER | course | Must |
 | FR-009 | Create ordered modules and lessons; reorder them | TRAINER | content | Must |
 | FR-010 | Learner records lesson progress and completion; completion is derived from required lessons | LEARNER | content | Must |
-| FR-011 | Learner enrols in a published course; duplicate enrolment is prevented; enrolment is confirmed by saga | LEARNER | enrolment-assessment | Must |
-| FR-012 | Learner polls enrolment status (PENDING, CONFIRMED, REJECTED) | LEARNER | enrolment-assessment | Must |
-| FR-013 | Trainer creates an assessment with questions for a course | TRAINER | enrolment-assessment | Must |
-| FR-014 | Trainer requests AI-drafted quiz questions from lesson text; drafts are reviewed before publishing | TRAINER | enrolment-assessment (Spring AI) | Must |
-| FR-015 | Learner submits an attempt; the service scores it and keeps every attempt | LEARNER | enrolment-assessment | Must |
-| FR-016 | Learner reviews a completed course (1–5 rating plus text), once per enrolment | LEARNER | review | Must |
+| FR-011 | Learner enrols in a published course; duplicate enrollment is prevented; enrollment is confirmed by saga | LEARNER | enrollment-assessment | Must |
+| FR-012 | Learner polls enrollment status (PENDING, CONFIRMED, REJECTED) | LEARNER | enrollment-assessment | Must |
+| FR-013 | Trainer creates an assessment with questions for a course | TRAINER | enrollment-assessment | Must |
+| FR-014 | Trainer requests AI-drafted quiz questions from lesson text; drafts are reviewed before publishing | TRAINER | enrollment-assessment (Spring AI) | Must |
+| FR-015 | Learner submits an attempt; the service scores it and keeps every attempt | LEARNER | enrollment-assessment | Must |
+| FR-016 | Learner reviews a completed course (1–5 rating plus text), once per enrollment | LEARNER | review | Must |
 | FR-017 | Administrator moderates reviews; rating summary per course | ADMIN | review | Should |
-| FR-018 | Learner receives in-app notifications for enrolment confirmation, graded assessment and course archive; can mark them read | LEARNER | notification-reporting | Must |
+| FR-018 | Learner receives in-app notifications for enrollment confirmation, graded assessment and course archive; can mark them read | LEARNER | notification-reporting | Must |
 | FR-019 | Administrator views aggregate dashboard metrics | ADMIN | notification-reporting | Must |
 
 ### 2.2 Non-functional requirements
 
 | ID | Category | Requirement | Measure and target | Verified by |
 |---|---|---|---|---|
-| NFR-001 | Availability | Core APIs stay available when one replica of any service fails | 2 replicas for gateway, course, enrolment-assessment and identity; zero failed requests during a single-replica kill test beyond the retry window | Chaos test (replica kill) |
+| NFR-001 | Availability | Core APIs stay available when one replica of any service fails | 2 replicas for gateway, course, enrollment-assessment and identity; zero failed requests during a single-replica kill test beyond the retry window | Chaos test (replica kill) |
 | NFR-002 | Recovery | Recover from a crashed service without manual steps | RTO ≤ 2 min (compose restart policy plus health checks); RPO = 0 for committed writes (per-service Postgres volume plus nightly `pg_dump`) | Recovery drill |
 | NFR-003 | Performance | Response time under nominal load | p95 ≤ 500 ms reads, p95 ≤ 800 ms writes at 100 concurrent virtual users | k6 performance test |
 | NFR-004 | Throughput | Sustained throughput | ≥ 200 req/s mixed workload with error rate < 1% | k6 load test |
@@ -99,7 +99,7 @@ The P2 monolith has six logical modules in one Spring Boot JAR and one shared da
 | NFR-014 | Maintainability | Test coverage | ≥ 95% line and branch coverage per service, for new and migrated code; JaCoCo gate fails the build below threshold | CI coverage gate |
 | NFR-015 | Portability | Identical images across environments | Same image digest promoted from dev to stage; only env files and profiles differ | CI/CD check |
 | NFR-016 | Configuration | Externalized and environment-specific | Config served by config-server per profile; secrets only through environment or docker secrets | Review and test |
-| NFR-017 | Auditability | Important actions recorded | Audit entries for role change, account status change, course publish and archive, enrolment confirm or reject, review moderation | Automated test |
+| NFR-017 | Auditability | Important actions recorded | Audit entries for role change, account status change, course publish and archive, enrollment confirm or reject, review moderation | Automated test |
 | NFR-018 | Documentation | All APIs documented | 100% of endpoints visible in the gateway-aggregated Swagger UI | Automated check |
 | NFR-019 | Deployability | One command to run the full stack locally | `make up ENV=dev` starts all services healthy in ≤ 5 min on a 16 GB machine | Deployment check |
 | NFR-020 | Usability | Responsive SPA | Usable at 360 px and 1280 px widths; no axe-core critical violations on main pages | Playwright plus axe |
@@ -161,7 +161,7 @@ flowchart TB
         ID["identity-service"]
         CS["course-service"]
         CN["content-service"]
-        EA["enrolment-assessment-service<br/>saga orchestrator + Spring AI"]
+        EA["enrollment-assessment-service<br/>saga orchestrator + Spring AI"]
         RV["review-service"]
         NR["notification-reporting-service"]
     end
@@ -169,7 +169,7 @@ flowchart TB
         DBID[(identity-db)]
         DBCS[(course-db)]
         DBCN[(content-db)]
-        DBEA[(enrolment-db)]
+        DBEA[(enrollment-db)]
         DBRV[(review-db)]
         DBNR[(notification-db)]
     end
@@ -213,9 +213,9 @@ flowchart TB
 | identity-service | Identity and access | users, roles, user_roles, refresh_tokens, audit | UserRegistered, UserStatusChanged | none | none |
 | course-service | Catalogue | courses, categories | CoursePublished, CourseArchived | ValidateCourseCommand (saga) | none |
 | content-service | Learning content | modules, lessons, lesson_progress | LessonCompleted, CourseCompleted | CoursePublished, CourseArchived (to refresh local copy) | GET lesson text (for AI drafting) |
-| enrolment-assessment-service | Enrolment and assessment | enrolments, assessments, questions, attempts, outbox, saga state | EnrolmentRequested, EnrolmentConfirmed, EnrolmentRejected, EnrolmentCompleted, AssessmentGraded | saga replies, CourseArchived, LessonCompleted | content-service (circuit breaker), LLM provider |
-| review-service | Feedback | reviews, eligibility_projection | ReviewCreated | EnrolmentCompleted | none |
-| notification-reporting-service | Notifications and reporting | notifications, processed_events, report snapshots | NotificationRead | EnrolmentConfirmed, EnrolmentRejected, AssessmentGraded, CourseArchived, ReviewCreated | none |
+| enrollment-assessment-service | enrollment and assessment | enrollments, assessments, questions, attempts, outbox, saga state | enrollmentRequested, enrollmentConfirmed, enrollmentRejected, enrollmentCompleted, AssessmentGraded | saga replies, CourseArchived, LessonCompleted | content-service (circuit breaker), LLM provider |
+| review-service | Feedback | reviews, eligibility_projection | ReviewCreated | enrollmentCompleted | none |
+| notification-reporting-service | Notifications and reporting | notifications, processed_events, report snapshots | NotificationRead | enrollmentConfirmed, enrollmentRejected, AssessmentGraded, CourseArchived, ReviewCreated | none |
 
 Boundary rules:
 - No service reads another service's database.
@@ -247,7 +247,7 @@ Defence in depth: each service also validates the JWT and applies `@PreAuthorize
 
 Log pipeline: Promtail ships to Loki for Grafana dashboards; Filebeat ships to Logstash, then Elasticsearch, for Kibana search. The same log line reaches both stacks.
 
-**High availability.** Stateless services, two replicas for gateway, identity, course and enrolment-assessment; health checks (`/actuator/health/readiness`); graceful shutdown with a 20 s drain; Kafka consumers in consumer groups so a replica failure rebalances work; idempotent consumers so reprocessing is safe; Postgres with a named volume and a nightly backup job.
+**High availability.** Stateless services, two replicas for gateway, identity, course and enrollment-assessment; health checks (`/actuator/health/readiness`); graceful shutdown with a 20 s drain; Kafka consumers in consumer groups so a replica failure rebalances work; idempotent consumers so reprocessing is safe; Postgres with a named volume and a nightly backup job.
 
 **Messaging and reliability.** Transactional outbox in each producing service: the business row and the event row are written in one local transaction, and a relay publishes the event to Kafka. Consumers record processed event IDs in `processed_events` and skip duplicates. Failed messages retry three times, then move to a `<topic>.DLT`.
 
@@ -260,9 +260,9 @@ Log pipeline: Promtail ships to Loki for Grafana dashboards; Filebeat ships to L
 4. The gateway validates the signature and expiry against the cached JWKS, checks the route policy, applies the rate limit and forwards with `X-User-Id` and `X-User-Roles`.
 5. course-service re-checks the role with `@PreAuthorize` and returns the page.
 
-**Flow B — Enrolment saga (orchestrated).** See the sequence diagram in §4.4.
+**Flow B — enrollment saga (orchestrated).** See the sequence diagram in §4.4.
 
-**Flow C — Notification (choreographed).** `EnrolmentConfirmed` is published by enrolment-assessment; notification-reporting consumes it, stores a notification once (idempotent on event ID), and the SPA reads it through `/api/v1/notifications`.
+**Flow C — Notification (choreographed).** `enrollmentConfirmed` is published by enrollment-assessment; notification-reporting consumes it, stores a notification once (idempotent on event ID), and the SPA reads it through `/api/v1/notifications`.
 
 ### 3.6 Deployment topology (local, Docker Compose)
 
@@ -275,7 +275,7 @@ flowchart TB
             ID1[identity x2]
             CS1[course x2]
             CN1[content x1]
-            EA1[enrolment-assessment x2]
+            EA1[enrollment-assessment x2]
             RV1[review x1]
             NR1[notification-reporting x1]
             K[kafka]
@@ -408,11 +408,11 @@ erDiagram
 
 ```mermaid
 erDiagram
-    %% enrolment-assessment-db
-    ENROLMENT ||--o{ ATTEMPT : produces
+    %% enrollment-assessment-db
+    enrollment ||--o{ ATTEMPT : produces
     ASSESSMENT ||--o{ QUESTION : contains
     ASSESSMENT ||--o{ ATTEMPT : scored_by
-    ENROLMENT {
+    enrollment {
         uuid id PK
         uuid learner_id
         uuid course_id
@@ -441,7 +441,7 @@ erDiagram
     ATTEMPT {
         uuid id PK
         uuid assessment_id FK
-        uuid enrolment_id FK
+        uuid enrollment_id FK
         uuid learner_id
         int score
         boolean passed
@@ -459,28 +459,28 @@ erDiagram
     }
     SAGA_STATE {
         uuid saga_id PK
-        uuid enrolment_id UK
+        uuid enrollment_id UK
         string step
         string status "STARTED, COMPENSATING, COMPLETED, FAILED"
         timestamp updated_at
     }
 ```
 
-Constraints: `UNIQUE (learner_id, course_id) WHERE status IN ('PENDING','CONFIRMED','COMPLETED')` enforces duplicate-enrolment prevention at database level. Review eligibility is enforced again in review-service with a unique `(learner_id, enrolment_id)`.
+Constraints: `UNIQUE (learner_id, course_id) WHERE status IN ('PENDING','CONFIRMED','COMPLETED')` enforces duplicate-enrollment prevention at database level. Review eligibility is enforced again in review-service with a unique `(learner_id, enrollment_id)`.
 
 ```mermaid
 erDiagram
     %% review-db
     ELIGIBILITY_PROJECTION ||--o| REVIEW : permits
     ELIGIBILITY_PROJECTION {
-        uuid enrolment_id PK
+        uuid enrollment_id PK
         uuid learner_id
         uuid course_id
         timestamp completed_at
     }
     REVIEW {
         uuid id PK
-        uuid enrolment_id UK
+        uuid enrollment_id UK
         uuid learner_id
         uuid course_id
         int rating "1 to 5"
@@ -500,7 +500,7 @@ erDiagram
     NOTIFICATION {
         uuid id PK
         uuid recipient_id
-        string type "ENROLMENT_CONFIRMED, ENROLMENT_REJECTED, ASSESSMENT_GRADED, COURSE_ARCHIVED, REVIEW_POSTED"
+        string type "enrollment_CONFIRMED, enrollment_REJECTED, ASSESSMENT_GRADED, COURSE_ARCHIVED, REVIEW_POSTED"
         string title
         text body
         boolean read
@@ -514,38 +514,38 @@ erDiagram
     }
 ```
 
-### 4.3 Class diagram — enrolment-assessment core
+### 4.3 Class diagram — enrollment-assessment core
 
 ```mermaid
 classDiagram
-    class EnrolmentController {
-        +requestEnrolment(courseId, principal) ResponseEntity~202~
-        +getEnrolment(id, principal) EnrolmentResponse
+    class enrollmentController {
+        +requestenrollment(courseId, principal) ResponseEntity~202~
+        +getenrollment(id, principal) enrollmentResponse
     }
-    class EnrolmentApplicationService {
-        -EnrolmentRepository repo
+    class enrollmentApplicationService {
+        -enrollmentRepository repo
         -OutboxWriter outbox
         -CourseCatalogueClient catalogue
-        +request(learnerId, courseId) Enrolment
-        +onCourseValidated(enrolmentId, valid, reason) void
+        +request(learnerId, courseId) enrollment
+        +onCourseValidated(enrollmentId, valid, reason) void
     }
-    class EnrolmentSagaOrchestrator {
+    class enrollmentSagaOrchestrator {
         -SagaStateRepository sagas
-        +start(enrolment) void
+        +start(enrollment) void
         +onReply(sagaId, reply) void
-        +compensate(enrolment, reason) void
+        +compensate(enrollment, reason) void
     }
-    class Enrolment {
+    class enrollment {
         -UUID id
         -UUID learnerId
         -UUID courseId
-        -EnrolmentStatus status
+        -enrollmentStatus status
         -String rejectionReason
         +confirm() void
         +reject(reason) void
         +complete() void
     }
-    class EnrolmentStatus {
+    class enrollmentStatus {
         <<enumeration>>
         PENDING
         CONFIRMED
@@ -554,7 +554,7 @@ classDiagram
     }
     class SagaState {
         -UUID sagaId
-        -UUID enrolmentId
+        -UUID enrollmentId
         -String step
         -SagaStatus status
     }
@@ -576,60 +576,60 @@ classDiagram
     class ContentServiceClient
     class LlmStubChatClient
 
-    EnrolmentController --> EnrolmentApplicationService
-    EnrolmentApplicationService --> Enrolment
-    EnrolmentApplicationService --> EnrolmentSagaOrchestrator
-    EnrolmentApplicationService --> OutboxWriter
-    EnrolmentSagaOrchestrator --> SagaState
-    Enrolment --> EnrolmentStatus
+    enrollmentController --> enrollmentApplicationService
+    enrollmentApplicationService --> enrollment
+    enrollmentApplicationService --> enrollmentSagaOrchestrator
+    enrollmentApplicationService --> OutboxWriter
+    enrollmentSagaOrchestrator --> SagaState
+    enrollment --> enrollmentStatus
     OutboxRelay ..> OutboxWriter : reads table
     QuizDraftService --> LessonTextClient
     ContentServiceClient ..|> LessonTextClient
 ```
 
-Multiplicity: one `Enrolment` has zero or many `Attempt` records and exactly one `SagaState`. One `Course` in course-service has many enrolments in another service, linked by `courseId` only.
+Multiplicity: one `enrollment` has zero or many `Attempt` records and exactly one `SagaState`. One `Course` in course-service has many enrollments in another service, linked by `courseId` only.
 
-### 4.4 Sequence diagram — enrolment saga (orchestration with compensation)
+### 4.4 Sequence diagram — enrollment saga (orchestration with compensation)
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor L as Learner (SPA)
     participant GW as api-gateway
-    participant EA as enrolment-assessment
+    participant EA as enrollment-assessment
     participant K as Kafka
     participant CS as course-service
     participant NR as notification-reporting
 
-    L->>GW: POST /api/v1/courses/{id}/enrolments (Bearer JWT)
+    L->>GW: POST /api/v1/courses/{id}/enrollments (Bearer JWT)
     GW->>GW: verify RS256 signature, RBAC LEARNER, rate limit
     GW->>EA: forward with X-User-Id, traceparent
-    EA->>EA: insert ENROLMENT PENDING + SAGA_STATE STARTED + OUTBOX (one transaction)
-    EA-->>GW: 202 Accepted {enrolmentId, status: PENDING}
+    EA->>EA: insert enrollment PENDING + SAGA_STATE STARTED + OUTBOX (one transaction)
+    EA-->>GW: 202 Accepted {enrollmentId, status: PENDING}
     GW-->>L: 202 Accepted
     Note over EA,K: Outbox relay publishes asynchronously
-    EA->>K: lms.saga.enrolment.commands ValidateCourse(courseId, enrolmentId)
+    EA->>K: lms.saga.enrollment.commands ValidateCourse(courseId, enrollmentId)
     K->>CS: consume (idempotent on eventId)
     CS->>CS: check course PUBLISHED
-    CS->>K: lms.saga.enrolment.replies CourseValidated | CourseRejected
+    CS->>K: lms.saga.enrollment.replies CourseValidated | CourseRejected
     K->>EA: consume reply
     alt course valid
-        EA->>EA: ENROLMENT CONFIRMED, SAGA COMPLETED
-        EA->>K: lms.enrolment.events EnrolmentConfirmed
+        EA->>EA: enrollment CONFIRMED, SAGA COMPLETED
+        EA->>K: lms.enrollment.events enrollmentConfirmed
         K->>NR: consume, create notification once
     else course not published or missing
-        EA->>EA: compensate: ENROLMENT REJECTED, SAGA COMPENSATED
-        EA->>K: lms.enrolment.events EnrolmentRejected
+        EA->>EA: compensate: enrollment REJECTED, SAGA COMPENSATED
+        EA->>K: lms.enrollment.events enrollmentRejected
         K->>NR: consume, create rejection notification
     end
-    L->>GW: GET /api/v1/enrolments/{id}
+    L->>GW: GET /api/v1/enrollments/{id}
     GW->>EA: forward
     EA-->>L: 200 {status: CONFIRMED | REJECTED}
 ```
 
-Timeouts: if no reply arrives within 30 s, a scheduled job marks the saga `FAILED` and sends `EnrolmentRejected` with reason `VALIDATION_TIMEOUT`. Replies are idempotent on `sagaId + step`.
+Timeouts: if no reply arrives within 30 s, a scheduled job marks the saga `FAILED` and sends `enrollmentRejected` with reason `VALIDATION_TIMEOUT`. Replies are idempotent on `sagaId + step`.
 
-### 4.5 Activity diagram — learner enrolment
+### 4.5 Activity diagram — learner enrollment
 
 ```mermaid
 flowchart TD
@@ -637,17 +637,17 @@ flowchart TD
     B -- No --> B1[401 or 403 at gateway] --> Z([End])
     B -- Yes --> C{Rate limit OK?}
     C -- No --> C1[429 with Retry-After] --> Z
-    C -- Yes --> D{Duplicate PENDING, CONFIRMED or COMPLETED enrolment exists?}
+    C -- Yes --> D{Duplicate PENDING, CONFIRMED or COMPLETED enrollment exists?}
     D -- Yes --> D1[409 Conflict] --> Z
-    D -- No --> E[Insert ENROLMENT PENDING and outbox event in one transaction]
+    D -- No --> E[Insert enrollment PENDING and outbox event in one transaction]
     E --> F[202 Accepted returned to learner]
     F --> G[Saga sends ValidateCourse command]
     G --> H{Course PUBLISHED?}
-    H -- Yes --> I[ENROLMENT CONFIRMED]
-    H -- No --> J[Compensate: ENROLMENT REJECTED with reason]
+    H -- Yes --> I[enrollment CONFIRMED]
+    H -- No --> J[Compensate: enrollment REJECTED with reason]
     H -- No reply in 30 s --> K[Timeout: mark FAILED and REJECTED]
-    I --> L[Publish EnrolmentConfirmed]
-    J --> M[Publish EnrolmentRejected]
+    I --> L[Publish enrollmentConfirmed]
+    J --> M[Publish enrollmentRejected]
     K --> M
     L --> N[Notification created]
     M --> N
@@ -658,12 +658,12 @@ flowchart TD
 
 ```mermaid
 stateDiagram-v2
-    [*] --> STARTED: enrolment requested
+    [*] --> STARTED: enrollment requested
     STARTED --> VALIDATING: ValidateCourse sent
     VALIDATING --> COMPLETED: CourseValidated
     VALIDATING --> COMPENSATING: CourseRejected
     VALIDATING --> COMPENSATING: timeout 30 s
-    COMPENSATING --> COMPENSATED: enrolment REJECTED, event published
+    COMPENSATING --> COMPENSATED: enrollment REJECTED, event published
     COMPLETED --> [*]
     COMPENSATED --> [*]
     COMPENSATING --> FAILED: compensation error after 3 retries
@@ -674,12 +674,12 @@ stateDiagram-v2
 
 | Topic | Key | Producers | Consumers | Notes |
 |---|---|---|---|---|
-| lms.saga.enrolment.commands | enrolmentId | enrolment-assessment | course-service | ValidateCourse |
-| lms.saga.enrolment.replies | enrolmentId | course-service | enrolment-assessment | CourseValidated, CourseRejected |
-| lms.enrolment.events | learnerId | enrolment-assessment | notification-reporting, review-service | EnrolmentRequested, EnrolmentConfirmed, EnrolmentRejected, EnrolmentCompleted |
-| lms.course.events | courseId | course-service | content-service, enrolment-assessment, notification-reporting | CoursePublished, CourseArchived |
-| lms.content.events | learnerId | content-service | enrolment-assessment | LessonCompleted, CourseCompleted |
-| lms.assessment.events | learnerId | enrolment-assessment | notification-reporting | AssessmentGraded |
+| lms.saga.enrollment.commands | enrollmentId | enrollment-assessment | course-service | ValidateCourse |
+| lms.saga.enrollment.replies | enrollmentId | course-service | enrollment-assessment | CourseValidated, CourseRejected |
+| lms.enrollment.events | learnerId | enrollment-assessment | notification-reporting, review-service | enrollmentRequested, enrollmentConfirmed, enrollmentRejected, enrollmentCompleted |
+| lms.course.events | courseId | course-service | content-service, enrollment-assessment, notification-reporting | CoursePublished, CourseArchived |
+| lms.content.events | learnerId | content-service | enrollment-assessment | LessonCompleted, CourseCompleted |
+| lms.assessment.events | learnerId | enrollment-assessment | notification-reporting | AssessmentGraded |
 | lms.review.events | courseId | review-service | notification-reporting | ReviewCreated |
 | lms.identity.events | userId | identity-service | notification-reporting | UserRegistered, UserStatusChanged |
 
@@ -689,11 +689,11 @@ Example envelope:
 ```json
 {
   "eventId": "7f3c2a1e-1b2d-4c3f-9a10-0a1b2c3d4e5f",
-  "eventType": "EnrolmentConfirmed",
+  "eventType": "enrollmentConfirmed",
   "schemaVersion": 1,
   "occurredAt": "2026-12-10T09:15:02Z",
   "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
-  "payload": { "enrolmentId": "…", "learnerId": "…", "courseId": "…" }
+  "payload": { "enrollmentId": "…", "learnerId": "…", "courseId": "…" }
 }
 ```
 
@@ -718,12 +718,12 @@ Example envelope:
 | PATCH /api/v1/modules/{id}/order | content | Reorder modules | TRAINER (owner), ADMIN | 200 | 409 |
 | GET /api/v1/courses/{id}/content | content | Read modules and lessons | enrolled LEARNER, owner TRAINER, ADMIN | 200 | 403 |
 | PUT /api/v1/lessons/{id}/progress | content | Record progress | enrolled LEARNER | 200 | 403 |
-| POST /api/v1/courses/{id}/enrolments | enrolment-assessment | Request enrolment (saga) | LEARNER | 202 | 403, 409, 503 |
-| GET /api/v1/enrolments/{id} | enrolment-assessment | Enrolment status | owner LEARNER, ADMIN | 200 | 403, 404 |
-| POST /api/v1/courses/{id}/assessments | enrolment-assessment | Create assessment | TRAINER (owner), ADMIN | 201 | 400 |
-| POST /api/v1/assessments/{id}/questions/ai-draft | enrolment-assessment | Draft questions with Spring AI from a lesson | TRAINER (owner) | 200 | 503 (breaker open) |
-| POST /api/v1/assessments/{id}/attempts | enrolment-assessment | Submit attempt | LEARNER (confirmed enrolment) | 201 | 403, 409 |
-| POST /api/v1/enrolments/{id}/reviews | review | Review completed course | LEARNER (owner) | 201 | 403, 409 |
+| POST /api/v1/courses/{id}/enrollments | enrollment-assessment | Request enrollment (saga) | LEARNER | 202 | 403, 409, 503 |
+| GET /api/v1/enrollments/{id} | enrollment-assessment | enrollment status | owner LEARNER, ADMIN | 200 | 403, 404 |
+| POST /api/v1/courses/{id}/assessments | enrollment-assessment | Create assessment | TRAINER (owner), ADMIN | 201 | 400 |
+| POST /api/v1/assessments/{id}/questions/ai-draft | enrollment-assessment | Draft questions with Spring AI from a lesson | TRAINER (owner) | 200 | 503 (breaker open) |
+| POST /api/v1/assessments/{id}/attempts | enrollment-assessment | Submit attempt | LEARNER (confirmed enrollment) | 201 | 403, 409 |
+| POST /api/v1/enrollments/{id}/reviews | review | Review completed course | LEARNER (owner) | 201 | 403, 409 |
 | PATCH /api/v1/admin/reviews/{id}/moderation | review | Hide or show a review | ADMIN | 200 | 404 |
 | GET /api/v1/courses/{id}/rating | review | Rating summary | any authenticated | 200 | 404 |
 | GET /api/v1/notifications | notification-reporting | Own notifications | any | 200 | 401 |
@@ -756,7 +756,7 @@ Standards: versioned paths; Bean Validation on request DTOs; pagination with `pa
 | Enrol in a published course | ✘ | ✘ | ✔ |
 | Study content, record progress | ✘ | ✘ | ✔ (enrolled only) |
 | Submit attempts | ✘ | ✘ | ✔ (confirmed only) |
-| Review completed course | ✘ | ✘ | ✔ (own enrolment) |
+| Review completed course | ✘ | ✘ | ✔ (own enrollment) |
 | Moderate reviews, dashboard | ✔ | ✘ | ✘ |
 
 **Enforcement.** Gateway route policy; `@PreAuthorize` with resource checks (ownership) in each service; tests generated from the matrix so a change to the matrix breaks the build.
@@ -774,7 +774,7 @@ Standards: versioned paths; Bean Validation on request DTOs; pagination with `pa
 
 ### 4.11 Observability design
 
-- Metrics: `http_server_requests_seconds` (per route), `resilience4j_circuitbreaker_state`, `kafka_consumer_lag`, `lms_enrolment_saga_duration_seconds`, `lms_enrolment_saga_outcome_total{outcome}`.
+- Metrics: `http_server_requests_seconds` (per route), `resilience4j_circuitbreaker_state`, `kafka_consumer_lag`, `lms_enrollment_saga_duration_seconds`, `lms_enrollment_saga_outcome_total{outcome}`.
 - Dashboards (Grafana, provisioned as code): Service health, API latency and errors, Saga, Kafka lag, Rate limiting, Logs (Loki).
 - Alert rules (examples): error rate > 5% for 5 min; p95 > 800 ms for 10 min; breaker open for 2 min; saga FAILED count > 0.
 - Logging format (JSON): `timestamp, level, service, env, traceId, spanId, requestId, userId, message, logger`. Passwords, tokens and request bodies are never logged. Audit events go to a dedicated logger `AUDIT`.
@@ -820,7 +820,7 @@ infra/config-repo/
 ├── identity-service-prod.yml
 ├── course-service*.yml
 ├── content-service*.yml
-├── enrolment-assessment-service*.yml
+├── enrollment-assessment-service*.yml
 ├── review-service*.yml
 ├── notification-reporting-service*.yml
 └── api-gateway*.yml                # routes, rate limits, CORS, Swagger aggregation list
@@ -830,7 +830,7 @@ infra/config-repo/
 
 | Environment | Profile | How it runs | Database | Seed data | Controls |
 |---|---|---|---|---|---|
-| dev | dev | `make up ENV=dev` (compose.yml + compose.dev.yml) | One Postgres per service, Testcontainers not used | `db/seed/data-dev.sql` (3 trainers, 5 courses, 20 learners, sample enrolments) | Debug logs; relaxed CORS for localhost; LLM local endpoint or stub |
+| dev | dev | `make up ENV=dev` (compose.yml + compose.dev.yml) | One Postgres per service, Testcontainers not used | `db/seed/data-dev.sql` (3 trainers, 5 courses, 20 learners, sample enrollments) | Debug logs; relaxed CORS for localhost; LLM local endpoint or stub |
 | test | test | Testcontainers in CI and local `mvn verify` | Ephemeral Postgres, Kafka, Redis | `data-test.sql`, reset per test class | Deterministic fixtures; stub LLM; fixed clock where needed |
 | stage | stage | `make up ENV=stage` (compose.yml + compose.stage.yml) | Postgres volumes with resource limits | `data-stage.sql` (sanitized; no real personal data) | TLS at gateway; docker secrets; JSON logs; full observability stack |
 | prod-like | prod | `make up ENV=prod-like` (compose.yml + compose.prod-like.yml) | Same as stage with backups | No demo seed; only bootstrap admin from secret | Replicas 2 for HA services; strict CORS; actuator limited; security headers; backup job |
@@ -886,7 +886,7 @@ p3-lms-microservices/
 Example: `feature/S1-course-P3-CS-001-course-crud`.
 
 ### 5.3 Rules
-1. Conventional commits: `feat(course): publish course endpoint`, `fix(gateway): …`, `test(enrolment): …`, `chore(ci): …`.
+1. Conventional commits: `feat(course): publish course endpoint`, `fix(gateway): …`, `test(enrollment): …`, `chore(ci): …`.
 2. Squash merge to develop; merge commit for release to main.
 3. Every PR links a backlog ID (P3-…), includes tests, and keeps coverage ≥ 95% on changed files.
 4. CODEOWNERS assigns each service folder to its owner; platform folders (`infra/`, `.github/`) to M1 and M6.
@@ -956,13 +956,13 @@ The P2 monolith code also needs 95% coverage. Approach (characterization first):
 | Test | Requirement | Level |
 |---|---|---|
 | Learner cannot enrol twice in the same course; second request returns 409 | FR-011, NFR-011 | Integration |
-| Enrolment on an unpublished course ends as REJECTED with reason COURSE_NOT_PUBLISHED | FR-011, §4.4 | Saga integration |
-| Duplicate CourseValidated reply does not confirm the enrolment twice | NFR-011 | Saga integration |
+| enrollment on an unpublished course ends as REJECTED with reason COURSE_NOT_PUBLISHED | FR-011, §4.4 | Saga integration |
+| Duplicate CourseValidated reply does not confirm the enrollment twice | NFR-011 | Saga integration |
 | Expired access token returns 401 at gateway, not forwarded | NFR-006, NFR-007 | Security |
 | LEARNER calling `/admin/reports/summary` gets 403 at gateway and at service | NFR-006 | Security |
 | 21st request in one minute from one user returns 429 with Retry-After | NFR-009 | API |
 | Breaker opens after 10 failures of content-service; AI drafting returns 503 | NFR-010, FR-014 | Resilience |
-| Every log line produced during enrolment contains the same traceId as the HTTP request | NFR-012 | Observability |
+| Every log line produced during enrollment contains the same traceId as the HTTP request | NFR-012 | Observability |
 | Learner completes login → enrol → study → attempt → review → notification | FR-001–FR-018 | E2E |
 | Trainer generates AI drafts; drafts stay DRAFT until approved | FR-014 | E2E and unit |
 
@@ -975,7 +975,7 @@ The P2 monolith code also needs 95% coverage. Approach (characterization first):
 | R-01 | 10 working days is very tight for six services, saga, Kafka, Spring AI, ELK, CI/CD and a 95% coverage target | High | Sprint 1 commits foundation and core extraction; Sprint 2 commits saga, observability, tests and CI/CD. Items marked Stretch are cut first, in this order: ELK, Spring AI drafting UI polish, accessibility checks, notification preferences |
 | R-02 | ELK plus Loki plus Jaeger plus Prometheus plus Kafka plus Postgres ×6 is heavy for one laptop | High | Run ELK only in stage profile; reduce Elasticsearch heap to 1 GB; `make up ENV=dev` excludes ELK |
 | R-03 | Legacy coverage to 95% may not finish | Medium | Characterization tests start day 1; coverage gate applied to new code from day 1; legacy gap reported with a dated plan if not closed |
-| R-04 | Saga bugs cause inconsistent enrolments | High | Idempotent consumers, saga state table, timeout job, dedicated saga integration tests, DLT monitoring |
+| R-04 | Saga bugs cause inconsistent enrollments | High | Idempotent consumers, saga state table, timeout job, dedicated saga integration tests, DLT monitoring |
 | R-05 | GitHub-hosted runners cannot deploy to a local machine | Medium | Self-hosted runner with label `lms-local` installed on the deployment host |
 | R-06 | LLM provider cost or availability | Medium | Stub in test and CI; breaker and bulkhead; prompt length cap |
 | R-07 | Shared Kafka and Postgres on one host become a single point of failure | Medium | Documented as local HA limitation; compose replicas for services; production target is Kubernetes with managed Kafka and Postgres (out of scope) |
@@ -991,8 +991,8 @@ The P2 monolith code also needs 95% coverage. Approach (characterization first):
 
 | Sprint | Days | Theme | Committed exit gate |
 |---|---|---|---|
-| Sprint 1 | D1–D5 | Foundation and decomposition: monorepo and branching, config server, compose skeleton, gateway with JWT and RBAC, rate limiting, extraction of identity, course, content, enrolment-assessment, review and notification services, outbox and Kafka basics, JSON logging, CI skeleton | All six services start in compose, route through the gateway, pass unit and integration tests, and the core endpoints work end to end |
-| Sprint 2 | D6–D10 | Distributed behaviour and quality: enrolment saga, circuit breakers, Spring AI drafting, Prometheus/Grafana, Loki and ELK, Jaeger tracing, aggregated Swagger, HA replicas, Playwright e2e, load/stress/perf tests, coverage to 95%, CD to local environments, documentation and demo | Coverage gate green, saga and resilience tests green, e2e journeys green, CD deploys to dev and stage, demo script rehearsed |
+| Sprint 1 | D1–D5 | Foundation and decomposition: monorepo and branching, config server, compose skeleton, gateway with JWT and RBAC, rate limiting, extraction of identity, course, content, enrollment-assessment, review and notification services, outbox and Kafka basics, JSON logging, CI skeleton | All six services start in compose, route through the gateway, pass unit and integration tests, and the core endpoints work end to end |
+| Sprint 2 | D6–D10 | Distributed behaviour and quality: enrollment saga, circuit breakers, Spring AI drafting, Prometheus/Grafana, Loki and ELK, Jaeger tracing, aggregated Swagger, HA replicas, Playwright e2e, load/stress/perf tests, coverage to 95%, CD to local environments, documentation and demo | Coverage gate green, saga and resilience tests green, e2e journeys green, CD deploys to dev and stage, demo script rehearsed |
 
 Day-by-day breakdown and owners are in the workbook sheets **Sprint 1 Backlog**, **Sprint 2 Backlog** and **Sprint Plan**.
 

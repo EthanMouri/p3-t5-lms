@@ -1,6 +1,6 @@
 import type { RegisterForm } from "../interfaces/Auth";
-import type { User } from "../interfaces/User"; 
-import api from "./axios"
+import type { User } from "../interfaces/User";
+import api from "./axios";
 
 export const register = async (data: RegisterForm) => {
     const response = await api.post("/auth/register", data);

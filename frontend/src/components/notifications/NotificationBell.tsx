@@ -1,24 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { LuBell, LuCheckCheck } from 'react-icons/lu';
 import { getInbox, getUnreadCount, markAllRead, markRead } from '../../services/notificationService';
 import NotificationItem from './NotificationItem';
 import './notifications.css';
-import type { AppNotification, CurrentUser } from './types';
+import type { AppNotification } from './types';
 
 interface Props {
-  user: CurrentUser;
   /** Called when the user clicks "View all" (e.g. navigate to the notifications page). */
   onViewAll: () => void;
 }
 
 const POLL_MS = 30_000; // check for new notifications every 30 seconds
 
-export default function NotificationBell({ user, onViewAll }: Props) {
+export default function NotificationBell({ onViewAll }: Props) {
   // Parents often write user={{ id, role }}, which is a NEW object every render.
   // Depending on that object directly would restart polling on every render,
   // so rebuild it only when the id or role actually changes.
-  const { id, role } = user;
-  const me = useMemo(() => ({ id, role }), [id, role]);
+  //const me = useMemo(() => ({ id, role }), [id, role]);
 
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -27,8 +25,8 @@ export default function NotificationBell({ user, onViewAll }: Props) {
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const refreshCount = useCallback(() => {
-    getUnreadCount(me).then(setUnread).catch(() => { /* keep the last count */ });
-  }, [me]);
+    getUnreadCount().then(setUnread).catch(() => { /* keep the last count */ });
+  }, []);
 
   // Poll the unread count for the badge
   useEffect(() => {
@@ -45,7 +43,7 @@ export default function NotificationBell({ user, onViewAll }: Props) {
     }
     setOpen(true);
     setLoading(true);
-    getInbox(me)
+    getInbox()
       .then((list) => setItems(list.slice(0, 6)))
       .catch(() => { /* keep whatever was shown last */ })
       .finally(() => setLoading(false));
@@ -71,13 +69,13 @@ export default function NotificationBell({ user, onViewAll }: Props) {
     // Update the screen right away, then tell the server
     setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
     setUnread((c) => Math.max(0, c - 1));
-    await markRead(me, n.id).catch(refreshCount);
+    await markRead(n.id).catch(refreshCount);
   };
 
   const handleMarkAll = async () => {
     setItems((prev) => prev.map((x) => ({ ...x, read: true })));
     setUnread(0);
-    await markAllRead(me).catch(refreshCount);
+    await markAllRead().catch(refreshCount);
   };
 
   return (

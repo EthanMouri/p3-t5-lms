@@ -9,7 +9,7 @@ kafka_command() {
     docker compose exec -T kafka "/opt/kafka/bin/$command_name.sh" --bootstrap-server kafka:29092 "$@"
 }
 topics=(
-    lms.saga.enrolment.commands lms.saga.enrolment.replies lms.enrolment.events
+    lms.saga.enrollment.commands lms.saga.enrollment.replies lms.enrollment.events
     lms.course.events lms.content.events lms.assessment.events lms.review.events lms.identity.events
 )
 existing_topics="$(kafka_command kafka-topics --list)"
