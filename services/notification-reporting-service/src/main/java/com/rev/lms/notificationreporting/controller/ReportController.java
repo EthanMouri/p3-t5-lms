@@ -14,7 +14,7 @@ public class ReportController {
     }
 
     @GetMapping({"/api/v1/admin/reports/summary", "/api/admin/dashboard"})
-    public ReportSummaryResponse summary() {
-        return reportService.summary();
+    public ReportSummaryResponse summary(@org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt jwt) {
+        return reportService.summary(jwt.getTokenValue());
     }
 }

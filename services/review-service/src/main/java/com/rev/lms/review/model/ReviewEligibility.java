@@ -22,6 +22,12 @@ public class ReviewEligibility {
     @Column(name = "completed_at", nullable = false)
     private LocalDateTime completedAt;
 
+    @Column(name = "enrollment_id")
+    private String enrollmentId;
+
+    public String getEnrollmentId() { return enrollmentId; }
+    public void setEnrollmentId(String enrollmentId) { this.enrollmentId = enrollmentId; }
+
     public ReviewEligibility() {
     }
 

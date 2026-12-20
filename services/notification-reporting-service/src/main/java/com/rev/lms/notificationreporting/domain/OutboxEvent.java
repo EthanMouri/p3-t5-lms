@@ -43,6 +43,8 @@ public class OutboxEvent {
         this.createdAt = Instant.now();
     }
 
+    public Instant getCreatedAt() { return createdAt; }
+    public String getAggregateId() { return aggregateId; }
     public UUID getId() { return id; }
     public String getEventType() { return eventType; }
     public String getPayload() { return payload; }

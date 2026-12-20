@@ -14,20 +14,11 @@ public interface NotificationRecipientRepository extends JpaRepository<Notificat
     List<NotificationRecipient> findInbox(@Param("userId") Integer userId);
 
     long countByUserIdAndReadAtIsNull(Integer userId);
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     Optional<NotificationRecipient> findByNotificationIdAndUserId(Integer notificationId, Integer userId);
     long countByNotificationId(Integer notificationId);
-    long countByNotificationIdAndReadAtIsNull(Integer notificationId);
-
-    @Query("SELECT DISTINCT r.userId FROM NotificationRecipient r JOIN r.notification n " +
-           "WHERE n.targetClassId = :classId")
-    List<Integer> findDistinctUserIdsByTargetClassId(@Param("classId") Integer classId);
-
-    @Query("SELECT DISTINCT r.userId FROM NotificationRecipient r JOIN r.notification n " +
-           "WHERE n.targetRole = :role")
-    List<Integer> findDistinctUserIdsByTargetRole(@Param("role") String role);
-
-    @Query("SELECT DISTINCT r.userId FROM NotificationRecipient r")
-    List<Integer> findDistinctUserIds();
+    long countByNotificationIdAndReadAtIsNotNull(Integer notificationId);
+    List<NotificationRecipient> findByUserIdAndReadAtIsNull(Integer userId);
 
     @Modifying(clearAutomatically = true)
     @Query("UPDATE NotificationRecipient r SET r.readAt = :now WHERE r.userId = :userId AND r.readAt IS NULL")

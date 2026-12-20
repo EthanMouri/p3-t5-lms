@@ -65,9 +65,18 @@ public class ModuleContentService {
         Map<String, Instant> creationDates = lessons.findCreationDates(courseId, lessonIds);
 
         // Do not contact another service unnecessarily for a lesson-only course.
-        Map<Integer, AssessmentSummary> remote = items.stream().anyMatch(ModuleContentService::isAssessment)
-                ? assessments.forCourse(courseId, editing, ((JwtAuthenticationToken) authentication).getToken().getTokenValue())
-                : Map.of();
+        Map<Integer, AssessmentSummary> remote = Map.of();
+        boolean assessmentsAvailable = true;
+        if (items.stream().anyMatch(ModuleContentService::isAssessment)) {
+            try {
+                remote = assessments.forCourse(courseId, editing, ((JwtAuthenticationToken) authentication).getToken().getTokenValue());
+            } catch (ResponseStatusException error) {
+                // Missing or unavailable assessment endpoints must not hide lessons.
+                // Authorization failures still propagate; no draft assessment information is fabricated.
+                if (error.getStatusCode() != HttpStatus.NOT_FOUND && error.getStatusCode() != HttpStatus.SERVICE_UNAVAILABLE) throw error;
+                assessmentsAvailable = false;
+            }
+        }
 
         Map<String, List<ModuleItemSummary>> byModule = new LinkedHashMap<>();
         for (ModuleSummary header : headers) byModule.put(header.id(), new ArrayList<>());
@@ -120,7 +129,7 @@ public class ModuleContentService {
                 .filter(visibleLessonIds::contains).toList();
 
         return new CourseModulesResponse(courseId, viewer.course().className(), result, viewer.canManage(),
-                completedIds, visibleAssessments, Instant.now());
+                completedIds, visibleAssessments, Instant.now(), assessmentsAvailable);
     }
 
     public PublishedLessonResponse loadLesson(Authentication authentication, int courseId, String lessonId) {

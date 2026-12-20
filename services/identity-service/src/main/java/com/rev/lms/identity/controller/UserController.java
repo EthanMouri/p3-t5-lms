@@ -22,7 +22,7 @@ public class UserController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<RegisterResponse> createUser(@RequestBody RegisterRequest request) {
+    public ResponseEntity<RegisterResponse> createUser(@jakarta.validation.Valid @RequestBody RegisterRequest request) {
         RegisterResponse result = userService.createUser(request);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(result);

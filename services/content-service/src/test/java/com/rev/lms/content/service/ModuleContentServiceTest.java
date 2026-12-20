@@ -139,7 +139,16 @@ class ModuleContentServiceTest {
     void assessmentFailureIsNotMisrepresentedAsNoAssessments() {
         when(assessments.forCourse(COURSE, false, "token"))
                 .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
-        status(HttpStatus.SERVICE_UNAVAILABLE, () -> service.loadModules(authentication, COURSE, false));
+        var result = service.loadModules(authentication, COURSE, false);
+        assertFalse(result.assessmentsAvailable());
+        assertEquals(1,result.modules().getFirst().items().size());
+        assertTrue(result.assessments().isEmpty());
+        doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND))
+                .when(assessments).forCourse(COURSE, false, "token");
+        assertFalse(service.loadModules(authentication, COURSE, false).assessmentsAvailable());
+        doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN))
+                .when(assessments).forCourse(COURSE, false, "token");
+        status(HttpStatus.FORBIDDEN, () -> service.loadModules(authentication, COURSE, false));
     }
 
     @Test

@@ -22,12 +22,10 @@ import java.time.LocalDate;
 public class Review {
 
     @Id
-    @NotNull
     @Column(name = "user_id", nullable = false)
     private Integer userId;
 
     @Id
-    @NotNull
     @Column(name = "class_id", nullable = false)
     private Integer classId;
 

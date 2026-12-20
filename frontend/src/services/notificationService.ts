@@ -4,7 +4,7 @@ import type {
   AppNotification, CreateNotificationInput, SentNotification,
 } from '../components/notifications/types';
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 const BASE = '/notifications'; // axios baseURL is already /api
 
 // Turns an axios failure into a readable Error for the UI.

@@ -19,14 +19,16 @@ public class CourseController {
     private static final String MANAGER = "hasAnyRole('ADMIN','TEACHER','TRAINER')";
     private final CourseService service;
     private final IdentityProfileClient identity;
-    public CourseController(CourseService service, IdentityProfileClient identity) {
+    private final com.rev.lms.course.client.ContentLessonCountClient content;
+    public CourseController(CourseService service, IdentityProfileClient identity, com.rev.lms.course.client.ContentLessonCountClient content) {
         this.service = service;
         this.identity = identity;
+        this.content = content;
     }
 
     @GetMapping("/api/courses")
-    public List<CourseResponse> legacyCatalog() {
-        return service.published().stream().map(course -> CourseResponse.from(course, null)).toList();
+    public List<CourseResponse> legacyCatalog(Authentication authentication) {
+        return content.withCounts(service.published(), authentication).stream().map(course -> CourseResponse.from(course, null)).toList();
     }
 
     @GetMapping("/api/classes/teaching")
@@ -34,7 +36,7 @@ public class CourseController {
     public List<CourseResponse> teaching(Authentication authentication) {
         CourseActor actor = CourseActor.from(authentication);
         String name = identity.ownName(actor).orElse(null);
-        return service.owned(actor).stream().map(course -> CourseResponse.from(course, name)).toList();
+        return content.withCounts(service.owned(actor), authentication).stream().map(course -> CourseResponse.from(course, name)).toList();
     }
 
     @PostMapping("/api/classes")
@@ -56,7 +58,8 @@ public class CourseController {
                              @RequestParam(defaultValue = "0") int page,
                              @RequestParam(defaultValue = "20") int size) {
         CourseActor.from(authentication);
-        return service.search(q, category, level, sort, page, size);
+        var result = service.search(q, category, level, sort, page, size);
+        return new CoursePage(content.withCounts(result.content(),authentication),result.number(),result.size(),result.totalElements(),result.totalPages());
     }
 
     @GetMapping("/api/v1/courses/categories")

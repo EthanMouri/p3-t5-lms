@@ -10,6 +10,6 @@ public record RegisterRequest(
     @NotBlank @Email String email,
     @NotBlank String firstName,
     @NotBlank String lastName,
-    @NotBlank Role role,
-    @NotBlank @Size(min = 8) String password
+    @jakarta.validation.constraints.NotNull Role role,
+    @NotBlank @Size(min = 8, max = 72) String password
 ) {}

@@ -105,6 +105,10 @@ public class LessonCompletionService {
                 outbox.recordCompletion(courseId, userId, lessonId, after.completedIds().size(),
                         after.requiredIds().size(), !before.complete() && after.complete());
             }
+            if (changed && !value && !viewer.canManage()) {
+                outbox.recordReversal(courseId,userId,lessonId,after.completedIds().size(),
+                        after.requiredIds().size(),before.complete() && !after.complete());
+            }
             return new LessonProgressResponse(lessonId, courseId, value,
                     value ? "COMPLETED" : "NOT_STARTED", after.completedIds().size(),
                     after.requiredIds().size(), after.complete());

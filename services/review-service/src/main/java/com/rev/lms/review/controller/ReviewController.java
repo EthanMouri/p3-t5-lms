@@ -33,9 +33,16 @@ public class ReviewController {
         this.reviewAccessService = reviewAccessService;
     }
 
-    @GetMapping("/api/reviews/{classId}")
-    public List<ReviewDTO> getReviewsByClassId(@PathVariable Integer classId) {
-        return reviewService.getReviewsForClass(classId);
+    @GetMapping({"/api/reviews/{classId}", "/api/v1/courses/{classId}/reviews"})
+    public List<ReviewDTO> getReviewsByClassId(@PathVariable Integer classId, Authentication authentication) {
+        var actor = reviewAccessService.authenticate(authentication);
+        return reviewService.getReviewsForClass(classId, actor.userId(), ((org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken) authentication).getToken().getTokenValue());
+    }
+
+    @GetMapping("/api/v1/admin/reviews/count")
+    public long count(Authentication authentication) {
+        reviewAccessService.requireAdmin(authentication);
+        return reviewService.count();
     }
 
     @GetMapping("/api/reviews/average/{classId}")
@@ -72,12 +79,12 @@ public class ReviewController {
         return ResponseEntity.status(HttpStatus.CREATED).body(reviewService.createReview(review));
     }
 
-    @PostMapping("/api/v1/enrolments/{enrolmentId}/reviews")
-    public ResponseEntity<Review> createEnrolmentReview(@PathVariable Integer enrolmentId,
+    @PostMapping("/api/v1/enrollments/{enrollmentId}/reviews")
+    public ResponseEntity<Review> createEnrollmentReview(@PathVariable String enrollmentId,
                                                          @Valid @RequestBody Review review,
                                                          Authentication authentication) {
-        review.setUserId(reviewAccessService.requireLearner(authentication).userId());
-        return ResponseEntity.status(HttpStatus.CREATED).body(reviewService.createReview(review));
+        int actorId = reviewAccessService.requireLearner(authentication).userId();
+        return ResponseEntity.status(HttpStatus.CREATED).body(reviewService.createEnrollmentReview(enrollmentId, actorId, review));
     }
 
     @PutMapping("/api/reviews/{userId}/{classId}")
@@ -92,9 +99,8 @@ public class ReviewController {
     public Review updateReviewReaction(@PathVariable Integer userId, @PathVariable Integer classId,
                                        @RequestBody ReviewReactionUpdate update,
                                        Authentication authentication) {
-        reviewAccessService.requireOwnerOrAdmin(authentication, userId);
-        return reviewService.updateReviewReaction(userId, classId,
-                update.getPreviousReaction(), update.getReaction());
+        var actor = reviewAccessService.authenticate(authentication);
+        return reviewService.updateReviewReaction(userId, classId, actor.userId(), update.getReaction());
     }
 
     @PatchMapping("/api/v1/admin/reviews/{classId}/moderation")

@@ -69,14 +69,14 @@ public class RefreshTokenService {
         String tokenHash = hashToken(rawToken);
 
         RefreshToken refreshToken = refreshTokenRepository.findByTokenHash(tokenHash)
-            .orElseThrow(() -> new IllegalArgumentException("Invalid refresh token"));
+            .orElseThrow(() -> new com.rev.lms.identity.exception.InvalidCredentialsException("Invalid refresh token"));
 
         if (refreshToken.isRevoked()) {
-            throw new IllegalArgumentException("Refresh token has been revoked");
+            throw new com.rev.lms.identity.exception.InvalidCredentialsException("Refresh token has been revoked");
         }
 
         if (refreshToken.getExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new IllegalArgumentException("Refresh token has expired");
+            throw new com.rev.lms.identity.exception.InvalidCredentialsException("Refresh token has expired");
         }
 
         return refreshToken;

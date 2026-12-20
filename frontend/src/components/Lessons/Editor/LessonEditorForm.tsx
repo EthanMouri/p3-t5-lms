@@ -4,9 +4,7 @@ import { useNavigate } from "react-router";
 import { LuCircleHelp, LuVideo } from "react-icons/lu";
 import type { Lesson } from "../../../interfaces/Lessons/Lesson";
 import type { LessonContent } from "../../../interfaces/Lessons/LessonContent";
-import type { LearningActor } from "../../../features/learningContent/learningContent";
 import { courseModulesPath } from "../../../features/learningContent/learningContent";
-import { saveLesson } from "../../../features/learningContent/learningContentService";
 import { validateLesson } from "../../../features/learningContent/validateLesson";
 import { hasLessonContent } from "../../../utils/Lessons/hasLessonContent";
 import LessonView from "../LessonView";
@@ -33,11 +31,10 @@ type OptionalSection =
 type Props = {
   initialLesson: Lesson;
   courseId: number;
-  actor: LearningActor;
   isNew: boolean;
   moduleName: string;
   initialNotice?: string;
-  onSave?: (lesson: Lesson, publish: boolean) => Promise<void>;
+  onSave: (lesson: Lesson, publish: boolean) => Promise<void>;
 };
 /** Creates a valid empty Tiptap document without sharing mutable content between fields. */
 function emptyContent(): LessonContent {
@@ -58,7 +55,6 @@ function includedSections(lesson: Lesson): Record<OptionalSection, boolean> {
 export default function LessonEditorForm({
   initialLesson,
   courseId,
-  actor,
   isNew,
   moduleName,
   initialNotice = "",
@@ -122,10 +118,9 @@ export default function LessonEditorForm({
     if (problems.length) return;
     setPending(true);
     try {
-      if (onSave) await onSave(lesson, publish);
-      else await saveLesson(actor, courseId, lesson.moduleId, lesson, publish);
+      await onSave(lesson, publish);
       setSavedSignature(JSON.stringify({ draft, enabled }));
-      navigate(courseModulesPath(courseId) + (onSave ? "?view=edit" : ""), {
+      navigate(courseModulesPath(courseId) + "?view=edit", {
         replace: isNew,
         state: { savedMessage: publish ? "Lesson published." : "Draft saved." },
       });
@@ -140,7 +135,7 @@ export default function LessonEditorForm({
   /** Returns to the containing course without silently discarding a draft. */
   function leave() {
     if (!dirty || window.confirm("Leave without saving your lesson changes?"))
-      navigate(courseModulesPath(courseId) + (onSave ? "?view=edit" : ""));
+      navigate(courseModulesPath(courseId) + "?view=edit");
   }
   return (
     <main
