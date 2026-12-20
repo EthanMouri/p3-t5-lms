@@ -20,7 +20,8 @@ class ReviewServiceTest {
     private final ReviewRepository reviews = mock(ReviewRepository.class);
     private final ReviewEligibilityRepository eligibility = mock(ReviewEligibilityRepository.class);
     private final ReviewOutboxRepository outbox = mock(ReviewOutboxRepository.class);
-    private final ReviewService service = new ReviewService(reviews, eligibility, outbox);
+    private final ReviewService service = new ReviewService(reviews, eligibility, outbox,
+            mock(com.rev.lms.review.repository.ReviewReactionRepository.class), mock(ReviewDirectoryClient.class));
 
     @Test
     void requiresEnrollmentBeforeCreatingReview() {

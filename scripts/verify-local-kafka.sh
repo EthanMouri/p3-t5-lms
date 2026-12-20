@@ -10,7 +10,7 @@ kafka_command() {
 }
 topics=(
     lms.saga.enrollment.commands lms.saga.enrollment.replies lms.enrollment.events
-    lms.course.events lms.content.events lms.assessment.events lms.review.events lms.identity.events
+    lms.course.events lms.content.events lms.assessment.events lms.review.events lms.identity.events lms.notification.events
 )
 existing_topics="$(kafka_command kafka-topics --list)"
 for topic in "${topics[@]}"; do
@@ -21,7 +21,7 @@ for topic in "${topics[@]}"; do
         fi
     done
 done
-echo "PASS: All 16 application and dead-letter topics exist."
+echo "PASS: All 18 application and dead-letter topics exist."
 # Use a temporary topic, so no dummy events are written to application topics.
 verification_topic="lms.development.verification-$(date +%s)-$$-$RANDOM"
 cleanup() { kafka_command kafka-topics --delete --topic "$verification_topic" >/dev/null 2>&1 || true; }

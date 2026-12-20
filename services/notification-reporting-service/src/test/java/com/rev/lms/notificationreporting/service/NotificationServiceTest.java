@@ -28,13 +28,17 @@ class NotificationServiceTest {
     private NotificationRecipientRepository recipients;
     private OutboxEventRepository outbox;
     private NotificationService service;
+    private com.rev.lms.notificationreporting.repository.NotificationAudienceRepository audiences;
+    private NotificationDirectoryClient directory;
 
     @BeforeEach
     void setUp() {
         notifications = mock(NotificationRepository.class);
         recipients = mock(NotificationRecipientRepository.class);
         outbox = mock(OutboxEventRepository.class);
-        service = new NotificationService(notifications, recipients, outbox);
+        audiences = mock(com.rev.lms.notificationreporting.repository.NotificationAudienceRepository.class);
+        directory = mock(NotificationDirectoryClient.class);
+        service = new NotificationService(notifications, recipients, outbox, audiences, directory);
     }
 
     @Test
@@ -43,7 +47,7 @@ class NotificationServiceTest {
                 Audience.USER, 7, null, null);
 
         var error = assertThrows(ResponseStatusException.class,
-                () -> service.create(request, 11, false, true));
+                () -> service.create(request, 11, false, true, "token"));
 
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
         verifyNoInteractions(notifications, recipients);
@@ -54,7 +58,10 @@ class NotificationServiceTest {
         var request = new CreateNotificationRequest("Reminder", "Body", NotificationType.REMINDER,
                 Audience.USER, 7, null, null);
 
-        var result = service.create(request, 11, false, true);
+        when(directory.exists(7,"token")).thenReturn(true);
+        when(directory.manageableCourses("token")).thenReturn(List.of(new NotificationDirectoryClient.Course(8,11,"PUBLISHED")));
+        when(audiences.members(8)).thenReturn(List.of(7));
+        var result = service.create(request, 11, false, true, "token");
 
         assertEquals(1, result.recipientCount());
         verify(notifications).save(any(Notification.class));
@@ -65,36 +72,37 @@ class NotificationServiceTest {
     void classAudienceResolvesExistingLocalRecipients() {
         var request = new CreateNotificationRequest("Reminder", "Body", NotificationType.REMINDER,
                 Audience.CLASS, null, 8, null);
-        when(recipients.findDistinctUserIdsByTargetClassId(8)).thenReturn(List.of(31, 32));
+        when(audiences.members(8)).thenReturn(List.of(31,32));
+        when(directory.course(8,"token")).thenReturn(new NotificationDirectoryClient.Course(8,11,"PUBLISHED"));
 
-        var result = service.create(request, 11, false, true);
+        var result = service.create(request, 11, false, true, "token");
 
         assertEquals(2, result.recipientCount());
-        verify(recipients).findDistinctUserIdsByTargetClassId(8);
+        verify(audiences).members(8);
     }
 
     @Test
     void roleAudienceResolvesExistingLocalRecipients() {
         var request = new CreateNotificationRequest("Reminder", "Body", NotificationType.REMINDER,
                 Audience.ROLE, null, null, "student");
-        when(recipients.findDistinctUserIdsByTargetRole("STUDENT")).thenReturn(List.of(31, 32));
+        when(directory.people("token")).thenReturn(List.of(new NotificationDirectoryClient.Person(31,"STUDENT"),new NotificationDirectoryClient.Person(32,"STUDENT"),new NotificationDirectoryClient.Person(11,"TEACHER")));
 
-        var result = service.create(request, 11, true, false);
+        var result = service.create(request, 11, true, false, "token");
 
         assertEquals(2, result.recipientCount());
-        verify(recipients).findDistinctUserIdsByTargetRole("STUDENT");
+        verify(directory).people("token");
     }
 
     @Test
     void allAudienceResolvesExistingLocalRecipients() {
         var request = new CreateNotificationRequest("Reminder", "Body", NotificationType.REMINDER,
                 Audience.ALL, null, null, null);
-        when(recipients.findDistinctUserIds()).thenReturn(List.of(31, 32, 33));
+        when(directory.people("token")).thenReturn(List.of(new NotificationDirectoryClient.Person(31,"STUDENT"),new NotificationDirectoryClient.Person(32,"STUDENT"),new NotificationDirectoryClient.Person(33,"STUDENT")));
 
-        var result = service.create(request, 11, true, false);
+        var result = service.create(request, 11, true, false, "token");
 
         assertEquals(3, result.recipientCount());
-        verify(recipients).findDistinctUserIds();
+        verify(directory).people("token");
     }
 
     @Test
@@ -107,5 +115,21 @@ class NotificationServiceTest {
 
         verify(recipients).save(recipient);
         verify(outbox).save(any());
+    }
+
+    @Test void refusesUnownedClassAndUnknownUser() {
+        when(directory.course(8,"token")).thenReturn(new NotificationDirectoryClient.Course(8,12,"PUBLISHED"));
+        assertEquals(403,assertThrows(ResponseStatusException.class,()->service.create(
+            new CreateNotificationRequest("Title","Body",NotificationType.REMINDER,Audience.CLASS,null,8,null),
+            11,false,true,"token")).getStatusCode().value());
+        assertEquals(404,assertThrows(ResponseStatusException.class,()->service.create(
+            new CreateNotificationRequest("Title","Body",NotificationType.REMINDER,Audience.USER,7,null,null),
+            11,true,false,"token")).getStatusCode().value());
+    }
+    @Test void readIsIdempotentAndDoesNotEmitDuplicateEvents() {
+        var recipient=new NotificationRecipient(new Notification("Title","Body",NotificationType.REMINDER,Audience.USER,11),7);
+        when(recipients.findByNotificationIdAndUserId(3,7)).thenReturn(Optional.of(recipient));
+        service.markRead(3,7); service.markRead(3,7);
+        verify(outbox,org.mockito.Mockito.times(1)).save(any());
     }
 }

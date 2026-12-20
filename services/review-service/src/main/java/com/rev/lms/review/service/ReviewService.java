@@ -20,23 +20,54 @@ public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final ReviewEligibilityRepository eligibilityRepository;
     private final ReviewOutboxRepository outboxRepository;
+    private final com.rev.lms.review.repository.ReviewReactionRepository reactions;
+    private final ReviewDirectoryClient directory;
 
     public ReviewService(ReviewRepository reviewRepository,
                          ReviewEligibilityRepository eligibilityRepository,
-                         ReviewOutboxRepository outboxRepository) {
+                         ReviewOutboxRepository outboxRepository,
+                         com.rev.lms.review.repository.ReviewReactionRepository reactions, ReviewDirectoryClient directory) {
         this.reviewRepository = reviewRepository;
         this.eligibilityRepository = eligibilityRepository;
         this.outboxRepository = outboxRepository;
+        this.reactions = reactions;
+        this.directory = directory;
     }
 
-    public List<ReviewDTO> getReviewsForClass(Integer classId) {
-        return reviewRepository.findByClassId(classId).stream()
-                .map(this::toDto)
-                .toList();
+    public List<ReviewDTO> getReviewsForClass(Integer classId, int viewerId, String token) {
+        var reviews = reviewRepository.findByClassId(classId);
+        if (reviews.isEmpty()) return List.of();
+        try {
+            var course = directory.course(classId, token);
+            var ids = new java.util.HashSet<Integer>();
+            reviews.forEach(review -> ids.add(review.getUserId()));
+            ids.add(course.teacherId());
+            var names = directory.names(ids, token);
+            return reviews.stream().map(review -> toDto(review, course, names, viewerId)).toList();
+        } catch (org.springframework.web.client.RestClientResponseException failure) {
+            if (failure.getStatusCode().value() == 403 || failure.getStatusCode().value() == 404)
+                throw new ResponseStatusException(failure.getStatusCode(), "Course is unavailable.");
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Review details are temporarily unavailable.");
+        } catch (org.springframework.web.client.RestClientException failure) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Review details are temporarily unavailable.");
+        }
     }
+
+    public long count() { return reviewRepository.count(); }
 
     public Review getReviewByStudentIdAndClassId(Integer studentId, Integer classId) {
         return reviewRepository.findById(new ReviewId(studentId, classId)).orElse(null);
+    }
+
+    @Transactional
+    public Review createEnrollmentReview(String enrollmentId, int actorId, Review review) {
+        var eligibility = eligibilityRepository.findByEnrollmentId(enrollmentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Enrollment not found"));
+        if (eligibility.getUserId() != actorId)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Enrollment belongs to another student");
+        review.setUserId(actorId);
+        review.setClassId(eligibility.getClassId());
+        return createReview(review);
     }
 
     @Transactional
@@ -76,22 +107,23 @@ public class ReviewService {
     }
 
     @Transactional
-    public Review updateReviewReaction(Integer userId, Integer classId,
-                                       String previousReaction, String reaction) {
-        if (!isValidReaction(previousReaction) || !isValidReaction(reaction)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Reaction must be LIKE, DISLIKE, or null");
+    public Review updateReviewReaction(Integer userId, Integer classId, int actorId, String reaction) {
+        if (!isValidReaction(reaction)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reaction must be LIKE, DISLIKE, or null");
         }
-        Review existing = reviewRepository.findById(new ReviewId(userId, classId))
+        Review existing = reviewRepository.lockReview(userId, classId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found"));
-        if ("LIKE".equals(previousReaction)) existing.setLikes(existing.getLikes() - 1);
-        if ("DISLIKE".equals(previousReaction)) existing.setDislikes(existing.getDislikes() - 1);
+        if (existing.getModerationStatus() != ModerationStatus.VISIBLE)
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found");
+        String previous = reactions.find(userId, classId, actorId);
+        if (java.util.Objects.equals(previous, reaction)) return existing;
+        if ("LIKE".equals(previous)) existing.setLikes(existing.getLikes() - 1);
+        if ("DISLIKE".equals(previous)) existing.setDislikes(existing.getDislikes() - 1);
         if ("LIKE".equals(reaction)) existing.setLikes(existing.getLikes() + 1);
         if ("DISLIKE".equals(reaction)) existing.setDislikes(existing.getDislikes() + 1);
-        if (existing.getLikes() < 0 || existing.getDislikes() < 0) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Review reaction counts are inconsistent");
-        }
+        if (existing.getLikes() < 0 || existing.getDislikes() < 0)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Review reaction counts are inconsistent");
+        reactions.set(userId, classId, actorId, reaction);
         return reviewRepository.save(existing);
     }
 
@@ -119,13 +151,14 @@ public class ReviewService {
         return new ReviewAverageDTO(classId, rounded, count);
     }
 
-    private ReviewDTO toDto(Review review) {
+    private ReviewDTO toDto(Review review, ReviewDirectoryClient.CourseInfo course, java.util.Map<Integer,String> names, int viewerId) {
         return new ReviewDTO(
-                review.getUserId(), review.getClassId(), null, null,
+                review.getUserId(), review.getClassId(), course.className(),
+                names.getOrDefault(course.teacherId(), course.instructorDisplayName()),
                 review.getRating(), review.getTeacherScore(), review.getContentScore(),
                 review.getPacingScore(), review.getReviewText(), review.getLikes(),
-                review.getDislikes(), null, review.getCreatedAt(),
-                review.getModifiedAt(), null);
+                review.getDislikes(), names.getOrDefault(review.getUserId(), "User #" + review.getUserId()), review.getCreatedAt(),
+                review.getModifiedAt(), reactions.find(review.getUserId(), review.getClassId(), viewerId));
     }
 
     private boolean isValidReaction(String reaction) {

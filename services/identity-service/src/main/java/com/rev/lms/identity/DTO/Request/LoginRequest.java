@@ -1,3 +1,3 @@
 package com.rev.lms.identity.DTO.Request;
-
-public record LoginRequest(String email, String password) {}
+import jakarta.validation.constraints.NotBlank;
+public record LoginRequest(@NotBlank String email, @NotBlank String password) {}

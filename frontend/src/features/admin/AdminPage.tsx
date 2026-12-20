@@ -1,22 +1,12 @@
 import axios from "axios";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { LuArrowLeft } from "react-icons/lu";
 import { Link, Navigate } from "react-router";
-import type {
-  AdminDashboard,
-  CreateAdminInput,
-} from "../../api/AdminAPIService";
+import type { AdminDashboard } from "../../api/AdminAPIService";
 import { adminAPIService } from "../../api/AdminAPIService";
 import { useAuth } from "../../hooks/useAuth";
 import "../../styles/dashboard-theme.css";
 import "./admin.css";
-
-const EMPTY_FORM: CreateAdminInput = {
-  firstName: "",
-  lastName: "",
-  email: "",
-  password: "",
-};
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString(undefined, { timeZone: "UTC" });
@@ -41,12 +31,8 @@ function getErrorMessage(failure: unknown) {
 function AdminPage() {
   const { user } = useAuth();
   const [dashboard, setDashboard] = useState<AdminDashboard>();
-  const [form, setForm] = useState(EMPTY_FORM);
   const [loading, setLoading] = useState(true);
-  const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
-  const [formError, setFormError] = useState("");
-  const [message, setMessage] = useState("");
 
   useEffect(() => {
     if (user?.role !== "ADMIN") return;
@@ -73,28 +59,6 @@ function AdminPage() {
     return <Navigate to="/dashboard" replace />;
   }
 
-  async function handleCreateAdmin(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setCreating(true);
-    setFormError("");
-    setMessage("");
-
-    try {
-      const created = await adminAPIService.createAdmin(form);
-      setForm(EMPTY_FORM);
-      setMessage(`Administrator account created for ${created.email}.`);
-      try {
-        setDashboard(await adminAPIService.getDashboard());
-      } catch (failure) {
-        setError(getErrorMessage(failure));
-      }
-    } catch (failure) {
-      setFormError(getErrorMessage(failure));
-    } finally {
-      setCreating(false);
-    }
-  }
-
   return (
     <div className="dashboard-app">
       <div className="main">
@@ -118,7 +82,7 @@ function AdminPage() {
             <div className="admin-section-heading">
               <div>
                 <h2 id="metrics-heading">Platform metrics</h2>
-                <p>HTTP traffic is counted since the backend was started.</p>
+                <p>HTTP traffic shown is for the reporting service since startup.</p>
               </div>
             </div>
             <div className="admin-metrics-grid">
@@ -142,7 +106,7 @@ function AdminPage() {
             <div className="admin-section-heading">
               <div>
                 <h2 id="traffic-heading">Site traffic</h2>
-                <p>Most requested backend routes since startup.</p>
+                <p>Most requested reporting-service routes since startup.</p>
               </div>
             </div>
             {dashboard.trafficEndpoints.length === 0 ? (
@@ -172,8 +136,7 @@ function AdminPage() {
               <div>
                 <h2 id="audit-heading">Recent audit activity</h2>
                 <p>
-                  Latest 100 entries from available row metadata; the schema
-                  retains only the latest modification, not a full change history.
+                  Latest 100 supported service events received by Notifications.
                 </p>
               </div>
             </div>
@@ -213,77 +176,17 @@ function AdminPage() {
         </>
       )}
 
-          <section className="admin-panel" aria-labelledby="create-admin-heading">
-            <div className="admin-section-heading">
-              <div>
-                <h2 id="create-admin-heading">Create administrator account</h2>
-                <p>The new account will be assigned the administrator role.</p>
-              </div>
-            </div>
-            <form className="admin-form" onSubmit={handleCreateAdmin}>
-              <label>
-                First name
-                <input
-                  autoComplete="given-name"
-                  maxLength={255}
-                  required
-                  value={form.firstName}
-                  onChange={(event) => setForm({ ...form, firstName: event.target.value })}
-                />
-              </label>
-              <label>
-                Last name
-                <input
-                  autoComplete="family-name"
-                  maxLength={255}
-                  required
-                  value={form.lastName}
-                  onChange={(event) => setForm({ ...form, lastName: event.target.value })}
-                />
-              </label>
-              <label>
-                Email
-                <input
-                  autoComplete="email"
-                  maxLength={255}
-                  required
-                  type="email"
-                  value={form.email}
-                  onChange={(event) => setForm({ ...form, email: event.target.value })}
-                />
-              </label>
-              <label>
-                Initial password
-                <input
-                  autoComplete="new-password"
-                  minLength={8}
-                  maxLength={72}
-                  pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?.]).+"
-                  required
-                  title="Use at least 8 characters with uppercase and lowercase letters, a number, and one of @$!%*?."
-                  type="password"
-                  value={form.password}
-                  onChange={(event) => setForm({ ...form, password: event.target.value })}
-                />
-              </label>
-              {formError && <p className="admin-error" role="alert">{formError}</p>}
-              {message && <p className="admin-success" role="status">{message}</p>}
-              <button className="btn btn-primary" disabled={creating} type="submit">
-                {creating ? "Creating…" : "Create admin"}
-              </button>
-            </form>
-          </section>
         </main>
       </div>
     </div>
   );
 }
 
-function Metric({ label, value }: { label: string; value: number }) {
+function Metric({ label, value }: { label: string; value: number | null }) {
   return (
     <article className="admin-metric">
       <span>{label}</span>
-      <strong>{value.toLocaleString()}</strong>
+      <strong>{value === null ? 'Pending integration' : value.toLocaleString()}</strong>
     </article>
   );
 }

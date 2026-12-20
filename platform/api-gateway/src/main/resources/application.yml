@@ -16,7 +16,7 @@ spring:
               uri: http://127.0.0.1:8085
               order: -30
               predicates:
-                - 'Path=/api/reviews,/api/reviews/**,/api/v1/reviews,/api/v1/reviews/**,/api/v1/admin/reviews/**,/api/v1/courses/{courseId}/rating,/api/v1/enrollments/{enrollmentId}/reviews,/api/v1/enrollments/{enrollmentId}/reviews/**,/api/v1/enrollments/{enrollmentId}/reviews,/api/v1/enrollments/{enrollmentId}/reviews/**'
+                - 'Path=/api/reviews,/api/reviews/**,/api/v1/reviews,/api/v1/reviews/**,/api/v1/admin/reviews/**,/api/v1/courses/{courseId}/rating,/api/v1/courses/{courseId}/reviews,/api/v1/enrollments/{enrollmentId}/reviews,/api/v1/enrollments/{enrollmentId}/reviews/**'
             - id: identity-service-api
               uri: http://127.0.0.1:8081
               order: -20

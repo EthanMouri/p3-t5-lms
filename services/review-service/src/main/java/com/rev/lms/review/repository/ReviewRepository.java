@@ -9,6 +9,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ReviewRepository extends JpaRepository<Review, ReviewId> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM Review r WHERE r.userId=:userId AND r.classId=:classId")
+    java.util.Optional<Review> lockReview(@Param("userId") Integer userId, @Param("classId") Integer classId);
+
     @Query("""
         SELECT r
         FROM Review r

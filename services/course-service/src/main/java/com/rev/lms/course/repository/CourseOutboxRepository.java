@@ -22,7 +22,7 @@ public class CourseOutboxRepository {
     public boolean firstCommand(String commandId) {
         return jdbc.update("""
             INSERT IGNORE INTO processed_events (event_id, consumer_name)
-            VALUES (?, 'course-service-enrolment-validation')
+            VALUES (?, 'course-service-enrollment-validation')
             """, commandId) == 1;
     }
 

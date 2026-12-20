@@ -31,60 +31,31 @@ const api = axios.create({
     },
 });
 
-const refreshApi = axios.create({
-    baseURL: apiBaseUrl,
-    withCredentials: true,
-});
+const refreshApi = axios.create({ withCredentials: true });
+let refreshInFlight: Promise<unknown> | undefined;
 
 api.interceptors.response.use(
     (response) => response,
     async (error) => {
-        const originalRequest = error.config;
-
-        if (
-            error.response?.status === 401 &&
-            !originalRequest._retry &&
-            !originalRequest.url?.includes("/auth/refresh") &&
-            !originalRequest.url?.includes("/auth/login")
-        ) {
-            originalRequest._retry = true;
-
-            try {
-                await refreshApi.post("/auth/refresh");
-
-                return api(originalRequest);
-            } catch (refreshError) {
-                return Promise.reject(refreshError);
-            }
+        const request = error.config;
+        if (!request || error.response?.status !== 401 || request._retry ||
+            /\/auth\/(login|register|refresh|logout)(?:[/?#]|$)/.test(request.url ?? "")) {
+            return Promise.reject(error);
         }
-
-        return Promise.reject(error);
-    }
-);
-
-api.interceptors.response.use(
-    (response) => response,
-    async (error) => {
-        const originalRequest = error.config;
-
-        if (
-            error.response?.status === 401 &&
-            !originalRequest._retry &&
-            !originalRequest.url?.includes("/auth/refresh") &&
-            !originalRequest.url?.includes("/auth/login")
-        ) {
-            originalRequest._retry = true;
-
-            try {
-                await refreshApi.post("/auth/refresh");
-
-                return api(originalRequest);
-            } catch (refreshError) {
-                return Promise.reject(refreshError);
+        request._retry = true;
+        try {
+            if (!refreshInFlight) {
+                refreshInFlight = refreshApi.post("/auth/refresh", undefined, {
+                    baseURL: request.baseURL ?? api.defaults.baseURL,
+                    proxy: api.defaults.proxy,
+                }).finally(() => { refreshInFlight = undefined; });
             }
+            await refreshInFlight;
+            return api(request);
+        } catch {
+            // Preserve the original API status rather than a refresh transport error.
+            return Promise.reject(error);
         }
-
-        return Promise.reject(error);
     }
 );
 

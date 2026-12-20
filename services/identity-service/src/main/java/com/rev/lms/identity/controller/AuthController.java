@@ -32,7 +32,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<String> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<String> login(@jakarta.validation.Valid @RequestBody LoginRequest request) {
         LoginResponse result = authService.login(request);
 
         ResponseCookie accessCookie = ResponseCookie.from("access_token", result.accessToken())
@@ -46,13 +46,14 @@ public class AuthController {
         ResponseCookie refreshCookie = ResponseCookie.from("refresh_token", result.refreshToken())
             .httpOnly(true)
             .secure(false) // Local development only
-            .path("/api/auth/refresh")
+            .path("/api/auth")
             .sameSite("Lax")
             .maxAge(Duration.ofDays(7))
             .build();
         return ResponseEntity.ok()
             .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
             .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
+            .header(HttpHeaders.SET_COOKIE, expiredLegacyRefreshCookie())
             .body(result.email());
     }
 
@@ -94,7 +95,7 @@ public class AuthController {
         ResponseCookie refreshCookie = ResponseCookie.from("refresh_token", result.refreshToken())
             .httpOnly(true)
             .secure(false) // Local development only
-            .path("/api/auth/refresh")
+            .path("/api/auth")
             .sameSite("Lax")
             .maxAge(Duration.ofDays(7))
             .build();
@@ -102,6 +103,7 @@ public class AuthController {
         return ResponseEntity.ok()
             .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
             .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
+            .header(HttpHeaders.SET_COOKIE, expiredLegacyRefreshCookie())
             .build();
     }
 
@@ -130,6 +132,11 @@ public class AuthController {
         return ResponseEntity.ok()
             .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
             .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
+            .header(HttpHeaders.SET_COOKIE, expiredLegacyRefreshCookie())
             .build();
+    }
+    private String expiredLegacyRefreshCookie() {
+        return ResponseCookie.from("refresh_token", "").httpOnly(true).secure(false)
+                .path("/api/auth/refresh").sameSite("Lax").maxAge(0).build().toString();
     }
 }

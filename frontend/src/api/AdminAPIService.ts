@@ -9,7 +9,7 @@ export interface AdminDashboard {
     admins: number;
     classes: number;
     enrollments: number;
-    assessments: number;
+    assessments: number | null;
     reviews: number;
     notifications: number;
     httpRequestsSinceStartup: number;

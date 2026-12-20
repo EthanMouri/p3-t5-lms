@@ -20,10 +20,10 @@ class CourseOutboxRelayTest {
         KafkaTemplate<String, String> kafka = mock(KafkaTemplate.class);
         var relay = new CourseOutboxRelay(outbox, kafka, "events", "replies");
         var course = new PendingEvent("course-id", "Course", "25", "{\"event\":1}");
-        var enrolment = new PendingEvent("reply-id", "Enrolment", "enrolment", "{\"event\":2}");
-        when(outbox.pending()).thenReturn(List.of(course, enrolment));
+        var enrollment = new PendingEvent("reply-id", "Enrollment", "enrollment", "{\"event\":2}");
+        when(outbox.pending()).thenReturn(List.of(course, enrollment));
         when(kafka.send("events", "25", course.envelope())).thenReturn(CompletableFuture.completedFuture(null));
-        when(kafka.send("replies", "enrolment", enrolment.envelope())).thenReturn(CompletableFuture.completedFuture(null));
+        when(kafka.send("replies", "enrollment", enrollment.envelope())).thenReturn(CompletableFuture.completedFuture(null));
         relay.publishPending();
         verify(outbox).sent("course-id");
         verify(outbox).sent("reply-id");
