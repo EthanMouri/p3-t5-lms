@@ -6,10 +6,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.rev.lms.identity.DTO.Request.LoginRequest;
 import com.rev.lms.identity.DTO.Response.LoginResponse;
+import com.rev.lms.identity.exception.InvalidCredentialsException;
 import com.rev.lms.identity.model.RefreshToken;
 import com.rev.lms.identity.model.User;
 import com.rev.lms.identity.repository.UserRepository;
-
 import jakarta.persistence.EntityNotFoundException;
 
 @Service
@@ -28,10 +28,11 @@ public class AuthService {
     }
     @Transactional
     public LoginResponse login(LoginRequest request) {
-        User user = userRepository.findByEmail(request.email()).orElseThrow(() -> new EntityNotFoundException("Email or password incorrect"));
+        User user = userRepository.findByEmail(request.email())
+            .orElseThrow(() -> new InvalidCredentialsException("Email or password incorrect"));
 
         if(!passwordEncoder.matches(request.password(), user.getPassword())) {
-            throw new EntityNotFoundException("Email or password incorrect");
+            throw new InvalidCredentialsException("Email or password incorrect");
         }
 
         String accessToken = jwtService.generateAccessToken(user);
