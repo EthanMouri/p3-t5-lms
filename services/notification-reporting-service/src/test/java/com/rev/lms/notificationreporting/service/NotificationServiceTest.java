@@ -16,6 +16,7 @@ import com.rev.lms.notificationreporting.dto.CreateNotificationRequest;
 import com.rev.lms.notificationreporting.repository.NotificationRecipientRepository;
 import com.rev.lms.notificationreporting.repository.NotificationRepository;
 import com.rev.lms.notificationreporting.repository.OutboxEventRepository;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -61,6 +62,42 @@ class NotificationServiceTest {
     }
 
     @Test
+    void classAudienceResolvesExistingLocalRecipients() {
+        var request = new CreateNotificationRequest("Reminder", "Body", NotificationType.REMINDER,
+                Audience.CLASS, null, 8, null);
+        when(recipients.findDistinctUserIdsByTargetClassId(8)).thenReturn(List.of(31, 32));
+
+        var result = service.create(request, 11, false, true);
+
+        assertEquals(2, result.recipientCount());
+        verify(recipients).findDistinctUserIdsByTargetClassId(8);
+    }
+
+    @Test
+    void roleAudienceResolvesExistingLocalRecipients() {
+        var request = new CreateNotificationRequest("Reminder", "Body", NotificationType.REMINDER,
+                Audience.ROLE, null, null, "student");
+        when(recipients.findDistinctUserIdsByTargetRole("STUDENT")).thenReturn(List.of(31, 32));
+
+        var result = service.create(request, 11, true, false);
+
+        assertEquals(2, result.recipientCount());
+        verify(recipients).findDistinctUserIdsByTargetRole("STUDENT");
+    }
+
+    @Test
+    void allAudienceResolvesExistingLocalRecipients() {
+        var request = new CreateNotificationRequest("Reminder", "Body", NotificationType.REMINDER,
+                Audience.ALL, null, null, null);
+        when(recipients.findDistinctUserIds()).thenReturn(List.of(31, 32, 33));
+
+        var result = service.create(request, 11, true, false);
+
+        assertEquals(3, result.recipientCount());
+        verify(recipients).findDistinctUserIds();
+    }
+
+    @Test
     void markReadCreatesOutboxEvent() {
         var notification = new Notification("Title", "Body", NotificationType.REMINDER, Audience.USER, 11);
         var recipient = new NotificationRecipient(notification, 7);
@@ -68,6 +105,7 @@ class NotificationServiceTest {
 
         service.markRead(3, 7);
 
+        verify(recipients).save(recipient);
         verify(outbox).save(any());
     }
 }
