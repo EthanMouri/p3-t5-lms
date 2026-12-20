@@ -293,6 +293,11 @@ class ContentFrontendIntegrationTest {
         ProcessBuilder processBuilder = new ProcessBuilder(command).directory(root.resolve("frontend").toFile());
         processBuilder.environment().remove("MONGODB_CONTENT_SERVICE_PASSWORD");
         processBuilder.environment().put("CONTENT_TEST_BASE_URL", baseUrl);
+        // Axios now creates a separate refresh client at import time. Both clients must
+        // target this isolated HTTP server in Node, not the browser-relative /api URL.
+        processBuilder.environment().put("VITE_API_URL", baseUrl);
+        processBuilder.environment().put("NO_PROXY", "127.0.0.1,localhost");
+        processBuilder.environment().put("no_proxy", "127.0.0.1,localhost");
         processBuilder.environment().put("CONTENT_TEST_COURSE_ID", Integer.toString(courseId));
         processBuilder.environment().put("CONTENT_TEST_TEACHER_TOKEN", teacher);
         processBuilder.environment().put("CONTENT_TEST_STUDENT_TOKEN", student);

@@ -108,7 +108,11 @@ public class CourseAccessService {
         } catch (NumberFormatException error) {
             throw unauthorized();
         }
-        if (!"ACTIVE".equals(jwt.getToken().getClaimAsString("status"))) {
+        // The current Identity Service signs tokens without a status claim.
+        // The shared resource server still validates signature, issuer, audience and expiry.
+        // Identity owns account-status enforcement; an explicit non-active claim is denied.
+        String status = jwt.getToken().getClaimAsString("status");
+        if (status != null && !"ACTIVE".equals(status)) {
             throw unauthorized();
         }
 

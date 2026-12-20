@@ -47,10 +47,17 @@ class CourseAccessServiceTest {
     }
 
     @Test
-    void inactiveAndMissingStatusCannotAccessContent() {
+    void explicitlyInactiveStatusCannotAccessContent() {
         status(HttpStatus.UNAUTHORIZED, () -> access.requireReader(jwt("8", "INACTIVE", "ROLE_TEACHER"), COURSE));
-        status(HttpStatus.UNAUTHORIZED, () -> access.requireReader(jwt("8", null, "ROLE_TEACHER"), COURSE));
         verifyNoInteractions(courses, enrollments);
+    }
+
+    @Test
+    void currentIdentityTokenWithoutStatusCanReadAndManageOwnCourse() {
+        var auth = jwt("8", null, "ROLE_TEACHER");
+        assertTrue(access.requireReader(auth, COURSE).canManage());
+        assertEquals(TEACHER, access.requireManager(auth, COURSE).actorUserId());
+        verifyNoInteractions(enrollments);
     }
 
     @Test
