@@ -196,8 +196,21 @@ public class ModuleMongoRepository {
                 Document.class, "module_items").getDeletedCount());
     }
 
+    public record ReferenceStatus(long version,boolean linked,String moduleId) {}
+    public ReferenceStatus assessmentReference(int course,int assessment) {
+        Document marker=mongo.findOne(Query.query(Criteria.where("_id").is(assessment).and("course_id").is(course)),Document.class,"assessment_reference_versions");
+        Document item=mongo.findOne(Query.query(Criteria.where("class_id").is(course).and("assessment_id").is(assessment).and("kind").is("ASSESSMENT")),Document.class,"module_items");
+        return new ReferenceStatus(marker==null?-1:marker.get("version",Number.class).longValue(),item!=null,item==null?null:item.getString("module_id"));
+    }
+
     /** Idempotent reference projection; assessment identity remains owned by enrollment. */
-    public void applyAssessmentReference(int course, int assessment, String module, boolean linked, Integer targetIndex) {
+    public void applyAssessmentReference(int course, int assessment, String module, boolean linked, Integer targetIndex, long version) {
+        Query marker=Query.query(Criteria.where("_id").is(assessment));
+        Document last=mongo.findOne(marker,Document.class,"assessment_reference_versions");
+        if(last!=null) {
+            long previous=last.get("version",Number.class).longValue();
+            if(version<0?previous>=0:previous>=version)return;
+        }
         Query ref=Query.query(Criteria.where("class_id").is(course).and("assessment_id").is(assessment).and("kind").is("ASSESSMENT"));
         Document old=mongo.findOne(ref,Document.class,"module_items");
         String oldModule=old==null?null:old.getString("module_id");
@@ -207,13 +220,16 @@ public class ModuleMongoRepository {
             if(findModule(course,module).isEmpty()) throw new IllegalStateException("Assessment destination module no longer exists.");
             String item=old==null?java.util.UUID.randomUUID().toString():old.getString("item_id");
             var target=new java.util.ArrayList<>(findItems(course).stream().filter(x->module.equals(x.moduleId())&&!java.util.Objects.equals(x.assessmentId(),assessment)).map(ModuleItemSummary::id).toList());
-            int position=targetIndex==null?target.size():Math.max(0,Math.min(target.size(),targetIndex));
+            int requested=targetIndex==null?target.size():targetIndex;
+            if(old!=null&&module.equals(oldModule)&&targetIndex!=null&&old.getInteger("position")<requested)requested--;
+            int position=Math.max(0,Math.min(target.size(),requested));
             if(old==null) mongo.insert(new Document("_id",item).append("item_id",item).append("class_id",course).append("module_id",module).append("kind","ASSESSMENT").append("assessment_id",assessment).append("lesson_id",null).append("position",position),"module_items");
             else mongo.updateFirst(ref,new Update().set("module_id",module).set("position",position),Document.class,"module_items");
             target.add(position,item);
             setItemOrder(course,module,target);
         }
         if(oldModule!=null&&(!linked||!oldModule.equals(module))) setItemOrder(course,oldModule,findItems(course).stream().filter(x->oldModule.equals(x.moduleId())).map(ModuleItemSummary::id).toList());
+        mongo.upsert(marker,new Update().set("version",version).set("course_id",course),Document.class,"assessment_reference_versions");
     }
 
     private Query lessonReference(int courseId, String lessonId) {

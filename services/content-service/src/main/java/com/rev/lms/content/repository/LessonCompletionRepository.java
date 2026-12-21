@@ -45,6 +45,21 @@ public class LessonCompletionRepository {
                 .stream().map(document -> document.getString("lesson_id")).toList();
     }
 
+    public List<Integer> learnersWithProgress(int courseId) {
+        return mongo.findDistinct(Query.query(Criteria.where("class_id").is(courseId)),
+                "user_id","lesson_completion",Document.class,Integer.class);
+    }
+
+    public List<Integer> completedLearners(int courseId, List<String> required) {
+        if(required.isEmpty()) return List.of();
+        Query query=Query.query(Criteria.where("class_id").is(courseId).and("lesson_id").in(required));
+        java.util.Map<Integer,java.util.Set<String>> byLearner=new java.util.HashMap<>();
+        for(Document row:mongo.find(query,Document.class,COMPLETION))
+            byLearner.computeIfAbsent(row.getInteger("user_id"),ignored->new java.util.HashSet<>()).add(row.getString("lesson_id"));
+        return byLearner.entrySet().stream().filter(row->row.getValue().containsAll(required))
+                .map(java.util.Map.Entry::getKey).sorted().toList();
+    }
+
     public boolean isCompleted(int courseId, String lessonId, int userId) {
         return mongo.exists(completionQuery(courseId, lessonId, userId),
                 Document.class, COMPLETION);

@@ -19,16 +19,18 @@ public class NotificationDirectoryClient {
     public record Person(int userId, String role) {}
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown=true)
     public record Course(int classId, int teacherId, String courseStatus) {}
-    private final RestClient identity, courses, reviews;
+    private final RestClient identity, courses, reviews, enrollment;
     public NotificationDirectoryClient(@Value("${lms.notifications.identity-url:http://127.0.0.1:8081}") String identityUrl,
             @Value("${lms.notifications.course-url:http://127.0.0.1:8082}") String courseUrl,
-            @Value("${lms.notifications.review-url:http://127.0.0.1:8085}") String reviewUrl) {
+            @Value("${lms.notifications.review-url:http://127.0.0.1:8085}") String reviewUrl,
+            @Value("${lms.notifications.enrollment-url:http://127.0.0.1:8084}") String enrollmentUrl) {
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(2)).followRedirects(HttpClient.Redirect.NEVER).build());
         factory.setReadTimeout(Duration.ofSeconds(2));
         identity = RestClient.builder().baseUrl(identityUrl).requestFactory(factory).build();
         courses = RestClient.builder().baseUrl(courseUrl).requestFactory(factory).build();
         reviews = RestClient.builder().baseUrl(reviewUrl).requestFactory(factory).build();
+        enrollment = RestClient.builder().baseUrl(enrollmentUrl).requestFactory(factory).build();
     }
     public List<Person> people(String token) {
         return get(identity,"/api/v1/admin/users/directory",token,new ParameterizedTypeReference<List<Person>>() {});
@@ -45,6 +47,12 @@ public class NotificationDirectoryClient {
     }
     public long reviewCount(String token) {
         return get(reviews,"/api/v1/admin/reviews/count",token,new ParameterizedTypeReference<Long>() {});
+    }
+    public long assessmentCount(String token) {
+        return get(enrollment,"/api/v1/admin/assessments/count",token,new ParameterizedTypeReference<Long>() {});
+    }
+    public long enrollmentCount(String token) {
+        return get(enrollment,"/api/v1/admin/enrollments/count",token,new ParameterizedTypeReference<Long>() {});
     }
     private static <T> T get(RestClient client,String path,String token,ParameterizedTypeReference<T> type) {
         try {

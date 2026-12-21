@@ -54,7 +54,8 @@ public class EnrollmentCourseValidator {
 
         // A row lock orders this decision with a simultaneous publication/archive.
         var course = courses.lock(courseId);
-        boolean valid = course.isPresent() && course.get().courseStatus() == CourseStatus.PUBLISHED;
+        boolean valid = course.isPresent() && course.get().courseStatus() == CourseStatus.PUBLISHED
+                && !course.get().endDate().isBefore(java.time.LocalDate.now(java.time.Clock.systemUTC()));
         Map<String, Object> reply = new LinkedHashMap<>();
         reply.put("enrollmentId", enrollmentId);
         reply.put("courseId", courseId);
@@ -62,7 +63,8 @@ public class EnrollmentCourseValidator {
         reply.put("valid", valid);
         if (payload.hasNonNull("sagaId")) reply.put("sagaId", text(payload, "sagaId"));
         if (payload.hasNonNull("learnerId")) reply.put("learnerId", text(payload, "learnerId"));
-        if (!valid) reply.put("reason", course.isEmpty() ? "COURSE_NOT_FOUND" : "COURSE_NOT_PUBLISHED");
+        if (!valid) reply.put("reason", course.isEmpty() ? "COURSE_NOT_FOUND" :
+                course.get().courseStatus() != CourseStatus.PUBLISHED ? "COURSE_NOT_PUBLISHED" : "COURSE_CLOSED");
         events.enqueue(replyId, "Enrollment", enrollmentId, valid ? "CourseValidated" : "CourseRejected", traceId, reply);
     }
 

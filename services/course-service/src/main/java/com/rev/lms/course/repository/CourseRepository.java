@@ -64,6 +64,10 @@ public class CourseRepository {
         return jdbc.query(SELECT + " WHERE course_status = 'PUBLISHED' ORDER BY class_id", MAPPER);
     }
 
+    public List<Course> publishedOrArchived() {
+        return jdbc.query(SELECT + " WHERE course_status IN ('PUBLISHED','ARCHIVED') ORDER BY class_id", MAPPER);
+    }
+
     public List<Course> owned(int userId) {
         return jdbc.query(SELECT + " WHERE teacher_id = ? ORDER BY class_id", MAPPER, userId);
     }

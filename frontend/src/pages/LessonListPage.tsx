@@ -93,18 +93,16 @@ export default function LessonListPage() {
           role === 'STUDENT'
             ? await courseAPIService.getEnrolledCourses()
             : await courseAPIService.getTeachingCourses();
-        const courseModules = await Promise.all(
-          courses.map((course) =>
-            getPublishedCourseModules(course.id, controller.signal),
-          ),
-        );
+        const readable=courses.filter(course=>course.courseStatus!=="ARCHIVED" && course.courseStatus!=="DRAFT");
+        const results=await Promise.allSettled(readable.map(course=>getPublishedCourseModules(course.id,controller.signal)));
+        const pairs=results.flatMap((result,index)=>result.status==="fulfilled"?[{course:readable[index],modules:result.value}]:[]);
 
         if (!controller.signal.aborted) {
           setResult({
             key,
-            items: mapCourseModules(courses, courseModules),
+            items: mapCourseModules(pairs.map(pair=>pair.course),pairs.map(pair=>pair.modules)),
             currentTime: Date.now(),
-            error: '',
+            error: results.some(result=>result.status==='rejected') ? 'Some courses could not be loaded. Showing available lessons.' : '',
           });
         }
       } catch (requestError) {
@@ -135,14 +133,15 @@ export default function LessonListPage() {
     <main style={{ minHeight: '100vh', padding: '32px 24px', background: '#f4f4f8' }}>
       {authLoading || loading ? (
         <p role="status">Loading lessons…</p>
-      ) : currentResult?.error ? (
-        <p role="alert">{currentResult.error}</p>
       ) : (
+        <>
+        {currentResult?.error && <p role="alert">{currentResult.error}</p>}
         <LessonList
           items={currentResult?.items ?? []}
           currentTime={currentResult?.currentTime ?? 0}
           isStudent={role === 'STUDENT'}
         />
+        </>
       )}
     </main>
   );

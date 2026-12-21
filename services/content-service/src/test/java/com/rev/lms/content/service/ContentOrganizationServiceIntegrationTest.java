@@ -69,7 +69,7 @@ class ContentOrganizationServiceIntegrationTest {
         lessons = new LessonMongoRepository(mongo);
         completions = new LessonCompletionRepository(mongo);
         organization = new ContentOrganizationService(modules, lessons, completions,
-                new CourseReferenceRepository(mongo), configuration.mongoTransactionManager(factory));
+                new CourseReferenceRepository(mongo), configuration.mongoTransactionManager(factory), org.mockito.Mockito.mock(com.rev.lms.content.repository.ContentOutboxRepository.class));
     }
 
     @BeforeEach

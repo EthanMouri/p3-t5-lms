@@ -1,22 +1,25 @@
 import { useState } from 'react';
-import { createCourse } from '../../services/courseService';
+import { saveCourseDraft } from '../../services/courseService';
 import type { Course } from '../../types';
 import './CreateCourseModal.css';
 
 interface CreateCourseModalProps {
+  existing?: Course;
   onClose: () => void;
   onCreated: (course: Course) => void;
 }
 
+function dateInput(d: Date) { return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
+
 /** Teacher/admin form for creating a new course (class). Posts to /api/classes. */
-export default function CreateCourseModal({ onClose, onCreated }: CreateCourseModalProps) {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('');
-  const [lessonCount, setLessonCount] = useState(0);
-  const [durationHours, setDurationHours] = useState(0);
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+export default function CreateCourseModal({ existing, onClose, onCreated }: CreateCourseModalProps) {
+  const [title, setTitle] = useState(existing?.title ?? '');
+  const [description, setDescription] = useState(existing?.description ?? '');
+  const [category, setCategory] = useState(existing?.category ?? '');
+  const [lessonCount, setLessonCount] = useState(existing?.lessons ?? 0);
+  const [durationHours, setDurationHours] = useState(existing?.durationHours ?? 0);
+  const [startDate, setStartDate] = useState(existing ? dateInput(existing.startDate) : '');
+  const [endDate, setEndDate] = useState(existing ? dateInput(existing.endDate) : '');
   const [errors, setErrors] = useState<{ title?: string; category?: string; dates?: string }>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -27,6 +30,7 @@ export default function CreateCourseModal({ onClose, onCreated }: CreateCourseMo
     if (!title.trim()) nextErrors.title = 'Give the course a title.';
     if (!category.trim()) nextErrors.category = 'Give the course a category.';
     if (!startDate || !endDate) nextErrors.dates = 'Pick a start and end date.';
+    else if (endDate < dateInput(new Date())) nextErrors.dates = "End date must not be in the past.";
     else if (endDate < startDate) nextErrors.dates = 'End date must not be before the start date.';
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -34,7 +38,7 @@ export default function CreateCourseModal({ onClose, onCreated }: CreateCourseMo
     setSubmitting(true);
     setSubmitError('');
     try {
-      const created = await createCourse({
+      const created = await saveCourseDraft({
         title: title.trim(),
         description: description.trim(),
         category: category.trim(),
@@ -42,7 +46,7 @@ export default function CreateCourseModal({ onClose, onCreated }: CreateCourseMo
         durationHours,
         startDate,
         endDate,
-      });
+      }, existing?.id);
       onCreated(created);
     } catch (failure) {
       setSubmitError(
@@ -62,7 +66,7 @@ export default function CreateCourseModal({ onClose, onCreated }: CreateCourseMo
     >
       <div className="create-course-panel" onClick={(e) => e.stopPropagation()}>
         <header className="create-course-head">
-          <h2>Create a course</h2>
+          <h2>{existing ? "Edit course" : "Create a draft course"}</h2>
           <button
             type="button"
             className="create-course-close"
@@ -161,7 +165,7 @@ export default function CreateCourseModal({ onClose, onCreated }: CreateCourseMo
               Cancel
             </button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? 'Creating…' : 'Create course'}
+              {submitting ? 'Saving…' : existing ? 'Save changes' : 'Create draft'}
             </button>
           </div>
         </form>

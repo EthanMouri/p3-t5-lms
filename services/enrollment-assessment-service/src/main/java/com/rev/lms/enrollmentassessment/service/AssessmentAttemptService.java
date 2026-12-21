@@ -156,8 +156,10 @@ public class AssessmentAttemptService {
      */
     public AssessmentAttemptResponse load(Principal principal, int id, String attemptId) {
         var ref = authoring.reference(id);
-        Actor user = student(principal, ref.courseId());
+        Actor user = access.requireEnrollment(principal, ref.courseId());
+        if(user.getRoles()!=Roles.STUDENT) throw CourseAccessService.forbidden();
         Document attempt = owned(id, attemptId, user.getUserId());
+        if(!"SUBMITTED".equals(attempt.getString("status"))) student(principal, ref.courseId());
         return response(expireIfNeeded(attempt), authoring.published(id));
     }
 

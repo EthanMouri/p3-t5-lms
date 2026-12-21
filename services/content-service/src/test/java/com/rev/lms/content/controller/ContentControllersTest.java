@@ -61,7 +61,7 @@ class ContentControllersTest {
         when(locations.courseForModule(MODULE)).thenReturn(Optional.of(COURSE));
         when(locations.courseForLesson(LESSON)).thenReturn(Optional.of(COURSE));
         mvc = MockMvcBuilders.standaloneSetup(new ModuleContentController(content, locations),
-                        new CourseManagementController(access, organization, locations),
+                        new CourseManagementController(access, organization, locations, org.mockito.Mockito.mock(com.rev.lms.content.client.AssessmentModuleDeletionClient.class)),
                         new LessonEditorController(access, organization, locations))
                 .setControllerAdvice(new LearningContentExceptionHandler()).build();
     }
@@ -219,4 +219,28 @@ class ContentControllersTest {
     private LessonEditorResponse editor() {
         return new LessonEditorResponse(LESSON, MODULE, COURSE, 3, CONTENT, null, "Module");
     }
+
+    @Test
+    void assessmentReferenceStatusAndDeletionReservationAreReturnedByManagers() {
+        var guard=mock(com.rev.lms.content.client.AssessmentModuleDeletionClient.class);
+        var controller=new CourseManagementController(access,organization,locations,guard);
+        var ref=new com.rev.lms.content.repository.ModuleMongoRepository.ReferenceStatus(8,true,MODULE);
+        when(organization.assessmentReference(CONTEXT,7)).thenReturn(ref);
+        org.junit.jupiter.api.Assertions.assertEquals(ref,controller.assessmentReference(auth,COURSE,7));
+        var conflict=new ResponseStatusException(HttpStatus.CONFLICT,"Module not empty");
+        doThrow(conflict).when(organization).deleteModule(CONTEXT,MODULE);
+        org.junit.jupiter.api.Assertions.assertSame(conflict,
+                org.junit.jupiter.api.Assertions.assertThrows(ResponseStatusException.class,()->controller.deleteModule(auth,COURSE,MODULE)));
+        verify(guard).reserve(COURSE,MODULE,"token");
+        verify(guard).release(COURSE,MODULE,"token");
+        doThrow(new IllegalStateException("Cleanup down")).when(guard).release(COURSE,MODULE,"token");
+        var second=org.junit.jupiter.api.Assertions.assertThrows(ResponseStatusException.class,()->controller.deleteModule(auth,COURSE,MODULE));
+        org.junit.jupiter.api.Assertions.assertEquals(1,second.getSuppressed().length);
+    }
+    @Test void genericErrorsNeverDiscloseDatabaseDetails(){
+        var handler=new LearningContentExceptionHandler();
+        org.junit.jupiter.api.Assertions.assertEquals("The request could not be completed.",handler.handle(new ResponseStatusException(HttpStatus.NOT_FOUND)).getBody().get("message"));
+        org.junit.jupiter.api.Assertions.assertEquals(503,handler.databaseFailure(new com.mongodb.MongoException("private details")).getStatusCode().value());
+    }
+
 }

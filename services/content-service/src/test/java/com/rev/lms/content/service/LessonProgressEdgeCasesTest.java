@@ -89,4 +89,25 @@ class LessonProgressEdgeCasesTest {
         assertSame(unrelated,assertThrows(MongoException.class,()->service.recordProgress(auth,COURSE,LESSON,true)));
         verifyNoInteractions(outbox);
     }
+
+    @Test void reversalReopensCompletedCourseButPartialReversalDoesNot(){
+        String other=UUID.randomUUID().toString();
+        when(modules.findItems(COURSE)).thenReturn(List.of(item(MODULE,"LESSON",LESSON),item(MODULE,"LESSON",other)));
+        when(lessons.findPublishedTitles(eq(COURSE),anyList())).thenReturn(Map.of(LESSON,"Lesson",other,"Other"));
+        when(completion.completed(COURSE,USER)).thenReturn(List.of(LESSON,other),List.of(LESSON));
+        when(completion.set(COURSE,LESSON,USER,false)).thenReturn(true);
+        service.recordProgress(auth,COURSE,LESSON,false);
+        verify(outbox).recordReversal(COURSE,USER,LESSON,1,2,true);
+        service.recordProgress(auth,COURSE,LESSON,false);
+        verify(outbox).recordReversal(COURSE,USER,LESSON,0,2,false);
+    }
+    @Test void managerReversalDoesNotPublishLearnerEvent(){
+        var viewer=new CourseAccessService.ReaderAccess(new CourseDetails(COURSE,"Course",8,"PUBLISHED"),USER,true);
+        when(access.requireReader(auth,COURSE)).thenReturn(viewer);
+        when(completion.completed(COURSE,USER)).thenReturn(List.of(LESSON));
+        when(completion.set(COURSE,LESSON,USER,false)).thenReturn(true);
+        service.set(auth,COURSE,LESSON,false);
+        verifyNoInteractions(outbox);
+    }
+
 }

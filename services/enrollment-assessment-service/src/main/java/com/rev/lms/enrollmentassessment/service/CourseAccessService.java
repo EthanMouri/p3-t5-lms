@@ -41,7 +41,21 @@ public class CourseAccessService {
         if(courses.positiveInteger(data,"classId")!=course || (a.getRoles()!=Roles.ADMIN && courses.positiveInteger(data,"teacherId")!=a.getUserId())) throw forbidden();
         return a;
     }
+    public Actor requireEditor(Principal p,int course) {
+        Actor a=requireManager(p,course);
+        Map<?,?> data=courses.get("/api/v1/courses/{id}",a.token(),course);
+        if("ARCHIVED".equals(courses.text(data,"courseStatus")))
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Archived courses cannot be changed.");
+        return a;
+    }
     public Actor requireReader(Principal p,int course) {
+        Actor a=requireEnrollment(p,course);
+        if(a.getRoles()!=Roles.STUDENT) return a;
+        Map<?,?> data=courses.get("/api/v1/courses/{id}",a.token(),course);
+        if(courses.positiveInteger(data,"classId")!=course||!"PUBLISHED".equals(courses.text(data,"courseStatus")))throw forbidden();
+        return a;
+    }
+    public Actor requireEnrollment(Principal p,int course) {
         Actor a=requireCurrent(p);
         if(a.getRoles()!=Roles.STUDENT) return requireManager(p,course);
         if(jdbc.queryForList("SELECT student_id FROM student_classes WHERE class_id=? AND student_id=? AND enrollment_status IN ('CONFIRMED','COMPLETED')",Integer.class,course,a.getUserId()).isEmpty()) throw forbidden();

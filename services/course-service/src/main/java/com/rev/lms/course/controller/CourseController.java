@@ -31,6 +31,20 @@ public class CourseController {
         return content.withCounts(service.published(), authentication).stream().map(course -> CourseResponse.from(course, null)).toList();
     }
 
+    /** Archived metadata remains readable; this never grants access to course content. */
+    @GetMapping("/api/v1/courses/history-catalog")
+    public List<CourseResponse> historyCatalog(Authentication authentication) {
+        CourseActor.from(authentication);
+        return content.withCounts(service.publishedOrArchived(), authentication).stream().map(course -> CourseResponse.from(course,null)).toList();
+    }
+
+    @GetMapping("/api/classes/management")
+    @PreAuthorize(MANAGER)
+    public List<CourseResponse> management(Authentication authentication) {
+        return content.withCounts(service.manageable(CourseActor.from(authentication)),authentication)
+                .stream().map(course -> CourseResponse.from(course,null)).toList();
+    }
+
     @GetMapping("/api/classes/teaching")
     @PreAuthorize(MANAGER)
     public List<CourseResponse> teaching(Authentication authentication) {

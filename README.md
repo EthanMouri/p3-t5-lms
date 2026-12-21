@@ -134,13 +134,13 @@ Never run the old Project 2 monolith alongside the gateway on port 8080. Stop an
 
 - Each service has its own Maven module, main class, configuration, database credentials and REST API. Do not import another service's business classes or query its database.
 - The parent POM pins dependencies. The shared-service-configuration module contains shared authentication and Kafka health diagnostics only, not domain models or business logic.
-- Spring Boot does not update or reseed the existing schemas automatically. Coordinate explicit schema changes with the relevant service owner.
+- Spring Boot does not reseed existing databases. The course, review, notifications and enrollment/assessment services run versioned Flyway migrations on startup. Coordinate schema changes and keep existing volumes.
 - The configuration server uses a classpath-based native repository under platform/configuration-server/src/main/resources/configuration. It serves only non-secret shared settings. Clients require that it is running. Rebuild and restart the config server after changing those settings, and restart clients to pick them up.
 - The gateway preserves the original API paths. Specific routes for enrolled courses, assessments, content, reviews and admin functions take precedence over general course routes. Inspect read-only routing with curl http://localhost:8080/actuator/gateway/routes. The original frontend's /api/curricula reference had no matching Project 2 backend controller and is not implemented by this foundation.
-- The eight Kafka application topics and matching .DLT topics are named in infrastructure/kafka/create-development-topics.sh (three partitions, replication factor one). Keep the established spellings, including enrollment in those topic names. The local broker uses KRaft with no ZooKeeper. Use the shared string serializers for JSON event envelopes. Producers, consumers, outbox relay, saga and error-handling behavior remain owner implementation tasks.
-- Spring Security validates RS256 JWT signatures via the identity service's public JWKS, issuer http://127.0.0.1:8081, and audience lms-api. Tokens use the original STUDENT, TEACHER and ADMIN role values in a roles array, email as the authenticated principal, a string subject user ID, and an expiration no more than 15 minutes. Only identity receives the private signing key when launching applications; its configured JwtEncoder is available for the identity developer to use after validating real credentials.
-- The gateway and services accept Authorization: Bearer tokens or the original HttpOnly access_token cookie. Protected API requests require authentication, admin paths require ADMIN, and method security is enabled for service-specific roles and ownership checks. Unsafe browser/cookie requests require a trusted local frontend/gateway origin (Origin or Referer); do not remove this protection. A manual browser-auth POST must include a trusted Origin. Identity login, registration, token issuance, refresh/revocation, account checks and domain authorization remain to be implemented by their owners. The verification utility is not a login API and does not represent a real user.
-- Development health endpoints, synthetic-authentication diagnostics, local HTTP, unauthenticated loopback configuration server, single-broker Kafka without TLS, and local RSA keys are development-only. Remove/restrict diagnostic routes, use appropriate production authentication, TLS, secret management, key rotation and broker security before any future deployment. No cloud, external model provider or AI functionality is included.
+- The eight Kafka application topics and matching .DLT topics are named in infrastructure/kafka/create-development-topics.sh (three partitions, replication factor one). Keep the established spellings, including enrollment in those topic names. The local broker uses KRaft with no ZooKeeper. Use the shared string serializers for JSON event envelopes. Service-owned outboxes relay Kafka events. Enrollment validates courses through the saga; course content and reporting consume the relevant events.
+- Spring Security validates RS256 JWT signatures via the identity service's public JWKS, issuer http://127.0.0.1:8081, and audience lms-api. Tokens use the original STUDENT, TEACHER and ADMIN role values in a roles array, email as the authenticated principal, a string subject user ID, and the team’s existing demo token lifetime. Only identity receives the private signing key when launching applications; its configured JwtEncoder is available for the identity developer to use after validating real credentials.
+- The gateway and services accept Authorization: Bearer tokens or the original HttpOnly access_token cookie. Protected API requests require authentication, admin paths require ADMIN, and method security is enabled for service-specific roles and ownership checks. Unsafe browser/cookie requests require a trusted local frontend/gateway origin (Origin or Referer); do not remove this protection. A manual browser-auth POST must include a trusted Origin. Identity provides login, registration, token issuance and refresh/revocation; each service enforces its own domain authorization. The verification utility is not a login API and does not represent a real user.
+- Development health endpoints, synthetic-authentication diagnostics, local HTTP, unauthenticated loopback configuration server, single-broker Kafka without TLS, and local RSA keys are development-only. Remove/restrict diagnostic routes, use appropriate production authentication, TLS, secret management, key rotation and broker security before any future deployment. No cloud or external model provider is used. Assessment sample-question drafting produces local development examples, not actual AI output.
 
 Original Java source under backend/ and Project 2 documents under docs/ are migration references. Do not run the obsolete monolithic application or separately import the old shared-database SQL/Mongo scripts.
 
@@ -152,3 +152,34 @@ Original Java source under backend/ and Project 2 documents under docs/ are migr
 - Never commit .env files, local signing keys, or logs. Docker Compose has already interpreted the database values; do not source its .env as a shell script.
 - If a port is occupied, stop the previous process before starting another. Do not change shared port assignments without coordinating.
 - Only for an intentional, disposable test reset: stop Spring Boot and the frontend, then from infrastructure/docker run docker compose down --volumes. This deletes all three local Docker data volumes, including databases and Kafka data. The next startup reseeds empty databases. Back up anything valuable first; this is never part of normal daily startup.
+
+## Project demonstration
+
+Use separate terminals so individual services can be stopped without affecting the rest.
+From the project root, start Docker and package the applications:
+
+    bash scripts/start-development-environment.sh
+    bash ./mvnw clean install
+
+Start the configuration server and Identity first, wait for each to become healthy, then start the rest, one command per terminal:
+
+    bash scripts/Project_Demo/configuration-server.sh
+    bash scripts/Project_Demo/identity-service.sh
+    bash scripts/Project_Demo/course-service.sh
+    bash scripts/Project_Demo/content-service.sh
+    bash scripts/Project_Demo/enrollment-assessment-service.sh
+    bash scripts/Project_Demo/review-service.sh
+    bash scripts/Project_Demo/notification-reporting-service.sh
+    bash scripts/Project_Demo/api-gateway.sh
+    bash scripts/Project_Demo/frontend.sh
+
+For frontend dependencies, run `npm ci` in frontend before its first launch.
+Use Ctrl+C in just the terminal for the service you want to demonstrate failing. Run
+that same launcher again to restore it. Do not run start-local-applications.sh alongside
+these individual launchers (the ports would conflict). Stopping a service does not
+remove Docker data; functions depending on that service may become unavailable.
+
+Verify the integrated gateway APIs using `bash scripts/verify-final-live.sh` after all
+services are healthy. For an initial untouched seed install only, use
+`bash scripts/verify-initial-database-data.sh` as well. Once demo data is changed,
+the exact initial counts naturally differ.

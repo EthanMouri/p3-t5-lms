@@ -23,12 +23,14 @@ class NotificationDirectoryHttpTest {
         });
         server.start();
         String url="http://127.0.0.1:"+server.getAddress().getPort();
-        var directory=new NotificationDirectoryClient(url,url,url);
+        var directory=new NotificationDirectoryClient(url,url,url,url);
         try {
             assertEquals(31,directory.people("token").getFirst().userId());assertEquals("Bearer token",auth.get());
             assertTrue(directory.exists(31,"token"));assertFalse(directory.exists(32,"token"));
             assertEquals(11,directory.course(2,"token").teacherId());assertEquals(2,directory.manageableCourses("token").getFirst().classId());
             assertEquals(271,directory.reviewCount("token"));
+            assertEquals(271,directory.enrollmentCount("token"));
+            assertEquals(271,directory.assessmentCount("token"));
             for(int code:new int[]{401,403,404,500}) {
                 status.set(code);assertEquals(code==500?503:code,assertThrows(ResponseStatusException.class,()->directory.people("token")).getStatusCode().value());
             }

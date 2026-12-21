@@ -186,7 +186,7 @@ function Metric({ label, value }: { label: string; value: number | null }) {
   return (
     <article className="admin-metric">
       <span>{label}</span>
-      <strong>{value === null ? 'Pending integration' : value.toLocaleString()}</strong>
+      <strong>{value === null ? 'Unavailable' : value.toLocaleString()}</strong>
     </article>
   );
 }

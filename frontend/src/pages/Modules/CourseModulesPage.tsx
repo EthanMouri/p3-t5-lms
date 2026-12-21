@@ -46,7 +46,7 @@ export default function CourseModulesPage() {
     search.get("view") === "edit" ||
     (!search.get("view") && !!user && user.role !== "STUDENT");
   const teacherView = search.get("view") === "teacher";
-  const { data, error, loading, refresh, refreshing, offset, patchCompletion } =
+  const { data, error, errorStatus, loading, refresh, refreshing, offset, patchCompletion } =
     usePublishedCourseModules(courseId, editing);
   const classAccess = useClassAccess(courseId);
   const location = useLocation();
@@ -88,6 +88,9 @@ export default function CourseModulesPage() {
       setNotice(message);
     } catch (error) {
       savedScroll.current = null;
+      if(error instanceof assessments.ReferencePendingError) {
+        refresh();setNotice(error.message);return;
+      }
       setFailure(getLearningContentErrorMessage(error, "save"));
       throw error;
     } finally {
@@ -158,7 +161,7 @@ export default function CourseModulesPage() {
     } else if (drag.assessmentId) {
       const id = drag.assessmentId;
       perform(
-        () => assessments.moveAssessment(id, source.id, targetId, index),
+        () => assessments.moveAssessment(courseId,id, source.id, targetId, index),
         "Assessment order saved.",
       );
     } else if (source.id === targetId) {
@@ -183,6 +186,9 @@ export default function CourseModulesPage() {
       setNotice(done ? "Lesson marked complete." : "Completion removed.");
     } catch (error) {
       patchCompletion(id, !done);
+      if(error instanceof assessments.ReferencePendingError) {
+        refresh();setNotice(error.message);return;
+      }
       setFailure(getLearningContentErrorMessage(error, "save"));
     } finally {
       setPending(false);
@@ -260,7 +266,7 @@ export default function CourseModulesPage() {
         )}
         {loading && <p role="status">Loading modules…</p>}
         {error &&
-          (user.role === "STUDENT" && !classAccess.isEnrolled ? (
+          (user.role === "STUDENT" && !classAccess.isEnrolled && !classAccess.error && errorStatus === 403 ? (
             <div className="learning-course-preview">
               {classAccess.description && <p>{classAccess.description}</p>}
               <p
@@ -272,7 +278,7 @@ export default function CourseModulesPage() {
             </div>
           ) : (
             <p className="learning-error" role="alert">
-              {error}
+              {classAccess.error ?? error}
             </p>
           ))}
         {failure && !confirmation && (
@@ -375,13 +381,13 @@ export default function CourseModulesPage() {
                         title: "Delete this assessment?",
                         description: `“${title}” will be removed from this course. Submitted results are kept.`,
                         label: "Delete assessment",
-                        action: () => assessments.deleteAssessment(id),
+                        action: () => assessments.deleteAssessment(courseId,id),
                         message: "Assessment deleted.",
                       });
                     }}
                     onTransferAssessment={(id, target) =>
                       perform(
-                        () => assessments.moveAssessment(id, module.id, target),
+                        () => assessments.moveAssessment(courseId,id, module.id, target),
                         "Assessment moved.",
                       )
                     }

@@ -81,6 +81,15 @@ public class AssessmentSqlRepository {
                 id);
     }
 
+    public record ReferenceState(long version,Integer position) {}
+    public void recordReference(int id,long version,Integer position) {
+        jdbc.update("UPDATE assessments SET reference_version=?,reference_position=? WHERE assessment_id=?",version,position,id);
+    }
+    public ReferenceState referenceState(int id) {
+        return jdbc.queryForObject("SELECT reference_version,reference_position FROM assessments WHERE assessment_id=?",
+            (row,index)->new ReferenceState(row.getLong(1),row.getObject(2,Integer.class)),id);
+    }
+
     /** Moves the original row and identity, preserving all attempt/grade references. */
     public void move(int id, String target, int author) {
         jdbc.update(

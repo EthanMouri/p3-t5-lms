@@ -48,7 +48,7 @@ public class GatewaySecurityConfiguration {
                     "/development/health/**", "/.well-known/jwks.json", "/api/courses").permitAll()
                 .pathMatchers(HttpMethod.POST, AuthenticationPolicy.PUBLIC_AUTH_POSTS).permitAll()
                 .pathMatchers("/api/admin/**", "/api/v1/admin/**", "/development/authentication/*/admin").hasRole("ADMIN")
-                .pathMatchers(HttpMethod.POST, "/api/v1/courses/*/enrollments", "/api/v1/courses/*/enrolments", "/api/v1/enrollments/*",
+                .pathMatchers(HttpMethod.POST, "/api/v1/courses/*/enrollments", "/api/v1/enrollments/*",
                     "/api/v1/assessments/*/attempts", "/api/v1/assessments/*/attempts/*/submit").hasAnyRole("STUDENT","LEARNER")
                 .pathMatchers(HttpMethod.PUT, "/api/v1/assessments/*/attempts/*/answers").hasAnyRole("STUDENT","LEARNER")
                 .pathMatchers(HttpMethod.POST, "/api/v1/courses/*/assessments", "/api/v1/assessments/courses/*/modules/*", "/api/v1/assessments/*/questions/ai-draft").hasAnyRole("ADMIN","TEACHER","TRAINER")

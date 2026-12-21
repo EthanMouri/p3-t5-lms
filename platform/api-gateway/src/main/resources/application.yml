@@ -31,7 +31,7 @@ spring:
               uri: http://127.0.0.1:8084
               order: -20
               predicates:
-                - 'Path=/api/classes/enrolled,/api/classes/enrolled/**,/api/v1/enrollments,/api/v1/enrollments/**,/api/v1/enrolments,/api/v1/enrolments/**,/api/v1/assessments,/api/v1/assessments/**,/api/v1/courses/{courseId}/enrollments,/api/v1/courses/{courseId}/enrollments/**,/api/v1/courses/{courseId}/enrolments,/api/v1/courses/{courseId}/enrolments/**,/api/v1/courses/{courseId}/assessments,/api/v1/courses/{courseId}/assessments/**'
+                - 'Path=/api/v1/admin/assessments/count,/api/v1/admin/enrollments/count,/api/classes/enrolled,/api/classes/enrolled/**,/api/v1/enrollments,/api/v1/enrollments/**,/api/v1/assessments,/api/v1/assessments/**,/api/v1/courses/{courseId}/enrollments,/api/v1/courses/{courseId}/enrollments/**,/api/v1/courses/{courseId}/assessments,/api/v1/courses/{courseId}/assessments/**,/api/v1/courses/{courseId}/roster-ids'
             - id: notification-reporting-service-api
               uri: http://127.0.0.1:8086
               order: -20

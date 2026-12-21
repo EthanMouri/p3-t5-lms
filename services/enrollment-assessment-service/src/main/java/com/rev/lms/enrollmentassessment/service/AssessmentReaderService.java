@@ -82,8 +82,16 @@ public class AssessmentReaderService {
     /** A manager gets metadata only; student results contain only their own snapshots/choices. */
     public AssessmentDetailResponse detail(Principal principal, int id) {
         var ref = authoring.reference(id);
-        access.requireReader(principal, ref.courseId());
-        var user = access.requireCurrent(principal);
+        var user = access.requireEnrollment(principal, ref.courseId());
+        boolean historical=false;
+        if(user.getRoles()==Roles.STUDENT) {
+            try { access.requireReader(principal,ref.courseId()); }
+            catch(org.springframework.web.server.ResponseStatusException denied) {
+                if(denied.getStatusCode()!=org.springframework.http.HttpStatus.FORBIDDEN ||
+                        attempts.ownedHistory(id,user.getUserId()).stream().noneMatch(a->"SUBMITTED".equals(a.getString("status")))) throw denied;
+                historical=true;
+            }
+        }
         Document root = authoring.stored(id);
         Document assessment =
                 user.getRoles() == Roles.STUDENT
@@ -100,9 +108,14 @@ public class AssessmentReaderService {
                                 .map(service::expireIfNeeded)
                                 .toList()
                         : List.of();
+        if(historical) {
+            mine=mine.stream().filter(a->"SUBMITTED".equals(a.getString("status"))).toList();
+            assessment=new Document(assessment).append("deleted_at",Date.from(clock.instant()));
+        }
+        Document responseAssessment=assessment;
         return new AssessmentDetailResponse(
-                summary(assessment, mine),
-                mine.stream().map(a -> service.response(a, assessment)).toList());
+                summary(responseAssessment, mine),
+                mine.stream().map(a -> service.response(a, responseAssessment)).toList());
     }
 
     /** A dedicated manager preview never consumes a student attempt or exposes a key. */

@@ -44,7 +44,7 @@ class ContentOrganizationEdgeCasesTest {
 
     @BeforeEach void setup() {
         when(manager.getTransaction(any())).thenAnswer(call -> new SimpleTransactionStatus());
-        service = new ContentOrganizationService(modules, lessons, completions, courses, manager);
+        service = new ContentOrganizationService(modules, lessons, completions, courses, manager, org.mockito.Mockito.mock(com.rev.lms.content.repository.ContentOutboxRepository.class));
         when(modules.findModule(COURSE, SOURCE)).thenReturn(Optional.of(source));
         when(modules.findModule(COURSE, TARGET)).thenReturn(Optional.of(target));
         when(modules.findLessonModuleSummary(COURSE, LESSON)).thenReturn(Optional.of(source));
@@ -135,4 +135,23 @@ class ContentOrganizationEdgeCasesTest {
         assertSame(unrelated, assertThrows(MongoException.class, () -> service.createModule(context, "Example")));
         verify(modules, never()).insertModule(anyInt(), anyString(), anyString(), anyInt());
     }
+
+    @Test void publishedRequirementChangesRecalculateOnlyPublishedLessonIds(){
+        var outbox=mock(com.rev.lms.content.repository.ContentOutboxRepository.class);
+        service=new ContentOrganizationService(modules,lessons,completions,courses,manager,outbox);
+        when(completions.learnersWithProgress(COURSE)).thenReturn(List.of(31));
+        when(lessons.findForChange(COURSE,LESSON)).thenReturn(new Document("_id",LESSON).append("version",1));
+        when(lessons.findPublished(COURSE,LESSON)).thenReturn(Optional.of(Map.of("name","Published")));
+        when(modules.findItems(COURSE)).thenReturn(List.of(item(ITEM,SOURCE,LESSON),item(SECOND_ITEM,SOURCE,OTHER),
+                item(UUID.randomUUID().toString(),SOURCE,null),
+                new ModuleItemSummary(UUID.randomUUID().toString(),SOURCE,"assessment",null,7,2,"","",null)));
+        when(lessons.findPublishedTitles(eq(COURSE),anyList())).thenReturn(Map.of(OTHER,"Remaining"));
+        when(completions.completedLearners(eq(COURSE),eq(List.of(OTHER)))).thenReturn(List.of(31));
+        service.deleteLesson(context,LESSON);
+        verify(outbox).recordRequirements(COURSE,List.of(31));
+        var ref=new ModuleMongoRepository.ReferenceStatus(3,true,SOURCE);
+        when(modules.assessmentReference(COURSE,7)).thenReturn(ref);
+        assertEquals(ref,service.assessmentReference(context,7));
+    }
+
 }
