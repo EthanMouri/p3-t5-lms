@@ -12,6 +12,7 @@ topics=(
     lms.assessment.events
     lms.review.events
     lms.identity.events
+    lms.notification.events
 )
 for topic in "${topics[@]}"; do
     for topic_name in "$topic" "$topic.DLT"; do

@@ -64,7 +64,7 @@ public class NotificationController {
                                            Authentication authentication) {
         boolean admin = hasRole(authentication, "ROLE_ADMIN");
         boolean teacher = hasRole(authentication, "ROLE_TEACHER");
-        return notifications.create(request, currentUserId(jwt), admin, teacher);
+        return notifications.create(request, currentUserId(jwt), admin, teacher, jwt.getTokenValue());
     }
 
     @GetMapping("/sent")

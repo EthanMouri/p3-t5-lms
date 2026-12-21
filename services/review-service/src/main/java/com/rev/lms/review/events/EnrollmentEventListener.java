@@ -5,15 +5,15 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 @Component
-public class EnrolmentEventListener {
-    private final EnrolmentEventProcessor processor;
+public class EnrollmentEventListener {
+    private final EnrollmentEventProcessor processor;
 
-    public EnrolmentEventListener(EnrolmentEventProcessor processor) {
+    public EnrollmentEventListener(EnrollmentEventProcessor processor) {
         this.processor = processor;
     }
 
     @KafkaListener(
-            topics = "${lms.review.kafka.enrolment-topic:lms.enrollment.events}",
+            topics = "${lms.review.kafka.enrollment-topic:lms.enrollment.events}",
             groupId = "${spring.kafka.consumer.group-id:review-service}",
             containerFactory = "reviewKafkaListenerContainerFactory")
     public void receive(ConsumerRecord<String, String> record) {

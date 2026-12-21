@@ -321,7 +321,9 @@ class LessonCompletionServiceIntegrationTest {
         assertEquals(STUDENT, payload.getInteger("learnerId"));
         assertEquals(2, payload.getInteger("completedLessons"));
         service.recordProgress(student, courseId(), second, false);
-        assertEquals(3, outbox.pending(50).size());
+        assertEquals(5, outbox.pending(50).size());
+        assertEquals(List.of("LessonCompleted","LessonCompleted","CourseCompleted","LessonCompletionRevoked","CourseCompletionRevoked"),
+            outbox.pending(50).stream().map(event -> Document.parse(event.envelope()).getString("eventType")).toList());
     }
 
     @Test

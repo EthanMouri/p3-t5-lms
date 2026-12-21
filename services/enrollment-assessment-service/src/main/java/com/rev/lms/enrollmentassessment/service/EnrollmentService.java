@@ -72,7 +72,15 @@ public class EnrollmentService {
         if(!Set.of("CourseValidated","CourseRejected").contains(type)||envelope.path("schemaVersion").asInt()!=1)throw new IllegalArgumentException("Invalid saga reply.");
         String saga=payload.path("sagaId").asString("");
         int course=payload.path("courseId").asInt(),user=Integer.parseInt(payload.path("learnerId").asString(""));
-        if(!key.equals(id(course,user))||!key.equals(payload.path("enrolmentId").asString("")))throw new IllegalArgumentException("Saga key mismatch.");
+        String replyEnrollmentId = payload.path("enrollmentId").asString("");
+
+if (replyEnrollmentId.isBlank()) {
+    replyEnrollmentId = payload.path("enrolmentId").asString("");
+}
+
+if (!key.equals(id(course, user)) || !key.equals(replyEnrollmentId)) {
+    throw new IllegalArgumentException("Saga key mismatch.");
+}
         var rows=jdbc.queryForList("SELECT saga_id FROM enrollment_saga_state WHERE saga_id=? AND class_id=? AND student_id=? FOR UPDATE",saga,course,user);
         if(rows.isEmpty())throw new IllegalArgumentException("Unknown saga.");
         UUID.fromString(envelope.path("eventId").asString(""));

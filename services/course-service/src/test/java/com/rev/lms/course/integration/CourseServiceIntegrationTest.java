@@ -195,9 +195,9 @@ class CourseServiceIntegrationTest {
         assertFalse(contains(request("GET", "/api/courses", teacher, null, 200), "id", id));
 
         // Draft enrollment is rejected; the outbox decision has the original command correlation.
-        String draftCommand = command(id, "draft-enrolment", false);
-        send("draft-enrolment", draftCommand);
-        var draftReply = event(REPLIES, "draft-enrolment", 1).getFirst();
+        String draftCommand = command(id, "draft-enrollment", false);
+        send("draft-enrollment", draftCommand);
+        var draftReply = event(REPLIES, "draft-enrollment", 1).getFirst();
         JsonNode rejected = json.readTree(draftReply.value());
         assertEquals("CourseRejected", rejected.path("eventType").asString());
         assertEquals("COURSE_NOT_PUBLISHED", rejected.path("payload").path("reason").asString());
@@ -239,15 +239,15 @@ class CourseServiceIntegrationTest {
         }
 
         // Published course gives a validated reply; missing course gives a specific rejection.
-        String acceptedCommand = command(id, "accepted-enrolment", true);
-        send("accepted-enrolment", acceptedCommand);
-        var accepted = event(REPLIES, "accepted-enrolment", 1).getFirst();
+        String acceptedCommand = command(id, "accepted-enrollment", true);
+        send("accepted-enrollment", acceptedCommand);
+        var accepted = event(REPLIES, "accepted-enrollment", 1).getFirst();
         JsonNode validated = json.readTree(accepted.value());
         assertEquals("CourseValidated", validated.path("eventType").asString());
         assertEquals("test-saga", validated.path("payload").path("sagaId").asString());
         assertEquals("12", validated.path("payload").path("learnerId").asString());
-        send("missing-enrolment", command(2000000000, "missing-enrolment", false));
-        assertEquals("COURSE_NOT_FOUND", json.readTree(event(REPLIES, "missing-enrolment", 1).getFirst().value())
+        send("missing-enrollment", command(2000000000, "missing-enrollment", false));
+        assertEquals("COURSE_NOT_FOUND", json.readTree(event(REPLIES, "missing-enrollment", 1).getFirst().value())
                 .path("payload").path("reason").asString());
         send("poison", "{not json");
         assertEquals("{not json", event(COMMANDS + ".DLT", "poison", 1).getFirst().value());
@@ -261,8 +261,8 @@ class CourseServiceIntegrationTest {
         request("GET", path, teacher, null, 200);
         assertFalse(contains(request("GET", "/api/courses", null, null, 200), "id", id));
         assertEquals("CourseArchived", json.readTree(event(EVENTS, Integer.toString(id), 2).get(1).value()).path("eventType").asString());
-        send("accepted-enrolment", acceptedCommand);
-        var duplicate = event(REPLIES, "accepted-enrolment", 2).get(1);
+        send("accepted-enrollment", acceptedCommand);
+        var duplicate = event(REPLIES, "accepted-enrollment", 2).get(1);
         assertEquals(json.readTree(accepted.value()), json.readTree(duplicate.value()));
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM processed_events WHERE event_id = ?",
                 Integer.class, json.readTree(acceptedCommand).path("eventId").asString()));
@@ -338,11 +338,11 @@ class CourseServiceIntegrationTest {
         return false;
     }
 
-    private static String command(int course, String enrolment, boolean correlation) {
+    private static String command(int course, String enrollment, boolean correlation) {
         var data = json.createObjectNode().put("eventId", UUID.randomUUID().toString())
                 .put("eventType", correlation ? "ValidateCourseCommand" : "ValidateCourse")
                 .put("schemaVersion", 1).put("traceId", "test-trace").put("occurredAt", Instant.now().toString());
-        var payload = data.putObject("payload").put("courseId", course).put("enrolmentId", enrolment);
+        var payload = data.putObject("payload").put("courseId", course).put("enrollmentId", enrollment);
         if (correlation) payload.put("sagaId", "test-saga").put("learnerId", 12);
         return data.toString();
     }

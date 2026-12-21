@@ -127,7 +127,7 @@ export default function CourseModulesPage() {
     event: DragEvent<HTMLButtonElement>,
     source: CourseContentDrag,
   ) {
-    if (busy || !data?.canManage) {
+    if (busy || !data?.canManage || (source.kind === "item" && data.assessmentsAvailable === false)) {
       event.preventDefault();
       return;
     }
@@ -283,6 +283,9 @@ export default function CourseModulesPage() {
         <p className="learning-notice" role="status">
           {notice}
         </p>
+        {data?.assessmentsAvailable === false && (
+          <p role="status" className="learning-error">Assessment information is temporarily unavailable. Lessons remain available; mixed item reordering is disabled.</p>
+        )}
         {data && !loading && (
           <>
             <div className="learning-course-overview">

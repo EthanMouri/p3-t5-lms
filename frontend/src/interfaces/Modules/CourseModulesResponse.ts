@@ -9,4 +9,5 @@ export interface CourseModulesResponse {
   completedLessonIds: string[];
   assessments: Record<number, import("../../features/assessments/assessment").AssessmentSummary>;
   serverNow: string;
+  assessmentsAvailable?: boolean;
 }

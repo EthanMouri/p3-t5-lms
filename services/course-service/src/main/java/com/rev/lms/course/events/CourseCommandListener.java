@@ -7,8 +7,8 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class CourseCommandListener {
-    private final EnrolmentCourseValidator validator;
-    public CourseCommandListener(EnrolmentCourseValidator validator) { this.validator = validator; }
+    private final EnrollmentCourseValidator validator;
+    public CourseCommandListener(EnrollmentCourseValidator validator) { this.validator = validator; }
 
     @KafkaListener(topics = "${lms.course.kafka.commands-topic:lms.saga.enrollment.commands}",
             containerFactory = "courseCommandKafkaListenerContainerFactory")

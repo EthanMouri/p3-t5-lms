@@ -12,6 +12,7 @@ import java.util.UUID;
 public class ReportSnapshot {
     @Id
     @Column(name = "report_snapshot_id", length = 36)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.CHAR)
     private UUID id;
     @Column(name = "metric_name", nullable = false, length = 100)
     private String metricName;

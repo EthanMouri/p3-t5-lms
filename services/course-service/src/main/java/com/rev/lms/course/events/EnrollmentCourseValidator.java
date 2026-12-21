@@ -13,15 +13,15 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** Idempotent participant in the enrolment saga; database writes and the reply outbox share a transaction. */
+/** Idempotent participant in the enrollment saga; database writes and the reply outbox share a transaction. */
 @Service
-public class EnrolmentCourseValidator {
+public class EnrollmentCourseValidator {
     private final CourseRepository courses;
     private final CourseOutboxRepository outbox;
     private final CourseEvents events;
     private final ObjectMapper json;
 
-    public EnrolmentCourseValidator(CourseRepository courses, CourseOutboxRepository outbox,
+    public EnrollmentCourseValidator(CourseRepository courses, CourseOutboxRepository outbox,
                                    CourseEvents events, ObjectMapper json) {
         this.courses = courses;
         this.outbox = outbox;
@@ -32,7 +32,7 @@ public class EnrolmentCourseValidator {
     @Transactional
     public void validate(String key, String message) {
         JsonNode envelope = json.readTree(message);
-        if (!Set.of("ValidateCourse", "ValidateCourseCommand").contains(text(envelope, "eventType"))) {
+        if (!Set.of("validatecourse", "validatecoursecommand").contains(text(envelope, "eventType").toLowerCase(java.util.Locale.ROOT))) {
             throw malformed("Unsupported command.");
         }
         if (!"1".equals(text(envelope, "schemaVersion"))) throw malformed("Unsupported command schema.");
@@ -40,8 +40,8 @@ public class EnrolmentCourseValidator {
         String traceId = text(envelope, "traceId");
         java.time.Instant.parse(text(envelope, "occurredAt"));
         JsonNode payload = envelope.path("payload");
-        String enrolmentId = text(payload, "enrolmentId");
-        if (!enrolmentId.equals(key)) throw malformed("Kafka key must match enrolmentId.");
+        String enrollmentId = text(payload, "enrollmentId");
+        if (!enrollmentId.equals(key)) throw malformed("Kafka key must match enrollmentId.");
         int courseId = Integer.parseInt(text(payload, "courseId"));
         if (courseId <= 0) throw malformed("Course ID must be positive.");
         String replyId = UUID.nameUUIDFromBytes(("course-validation:" + commandId).getBytes(StandardCharsets.UTF_8)).toString();
@@ -56,14 +56,14 @@ public class EnrolmentCourseValidator {
         var course = courses.lock(courseId);
         boolean valid = course.isPresent() && course.get().courseStatus() == CourseStatus.PUBLISHED;
         Map<String, Object> reply = new LinkedHashMap<>();
-        reply.put("enrolmentId", enrolmentId);
+        reply.put("enrollmentId", enrollmentId);
         reply.put("courseId", courseId);
         reply.put("commandEventId", commandId);
         reply.put("valid", valid);
         if (payload.hasNonNull("sagaId")) reply.put("sagaId", text(payload, "sagaId"));
         if (payload.hasNonNull("learnerId")) reply.put("learnerId", text(payload, "learnerId"));
         if (!valid) reply.put("reason", course.isEmpty() ? "COURSE_NOT_FOUND" : "COURSE_NOT_PUBLISHED");
-        events.enqueue(replyId, "Enrolment", enrolmentId, valid ? "CourseValidated" : "CourseRejected", traceId, reply);
+        events.enqueue(replyId, "Enrollment", enrollmentId, valid ? "CourseValidated" : "CourseRejected", traceId, reply);
     }
 
     private static String text(JsonNode source, String field) {

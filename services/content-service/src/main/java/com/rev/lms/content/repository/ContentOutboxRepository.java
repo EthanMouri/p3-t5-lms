@@ -46,6 +46,15 @@ public class ContentOutboxRepository {
         }
     }
 
+    public void recordReversal(int courseId,int learnerId,String lessonId,int completedLessons,int totalLessons,boolean courseReopened) {
+        Date now=new Date();
+        String traceId=UUID.randomUUID().toString().replace("-","");
+        Document progress=new Document("courseId",courseId).append("learnerId",learnerId)
+                .append("completedLessons",completedLessons).append("totalLessons",totalLessons);
+        append(learnerId,"LessonCompletionRevoked",new Document(progress).append("lessonId",lessonId),now,traceId,0);
+        if (courseReopened) append(learnerId,"CourseCompletionRevoked",progress,now,traceId,1);
+    }
+
     private void append(int learnerId, String type, Document payload, Date now, String traceId, int sequence) {
         String id = UUID.randomUUID().toString();
         mongo.insert(new Document("_id", id).append("event_id", id)

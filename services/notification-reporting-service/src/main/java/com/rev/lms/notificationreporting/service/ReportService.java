@@ -15,16 +15,20 @@ public class ReportService {
     private final NotificationRepository notifications;
     private final ProcessedEventRepository processedEvents;
     private final MeterRegistry meterRegistry;
+    private final NotificationDirectoryClient directory;
+    private final com.rev.lms.notificationreporting.repository.NotificationAudienceRepository audiences;
 
     public ReportService(NotificationRepository notifications,
                          ProcessedEventRepository processedEvents,
-                         MeterRegistry meterRegistry) {
+                         MeterRegistry meterRegistry, NotificationDirectoryClient directory, com.rev.lms.notificationreporting.repository.NotificationAudienceRepository audiences) {
         this.notifications = notifications;
         this.processedEvents = processedEvents;
         this.meterRegistry = meterRegistry;
+        this.directory = directory;
+        this.audiences = audiences;
     }
 
-    public ReportSummaryResponse summary() {
+    public ReportSummaryResponse summary(String token) {
         Map<String, Long> traffic = new HashMap<>();
         long totalRequests = 0;
         for (var meter : meterRegistry.find("http.server.requests").meters()) {
@@ -52,8 +56,13 @@ public class ReportService {
                 .toList();
 
         long notificationCount = notifications.count();
-        var metrics = new ReportSummaryResponse.Metrics(
-                0, 0, 0, 0, 0, 0, 0, 0, notificationCount, totalRequests);
-        return new ReportSummaryResponse(metrics, endpoints, List.of());
+        var people = directory.people(token);
+        var metrics = new ReportSummaryResponse.Metrics(people.size(),
+                people.stream().filter(person -> "STUDENT".equals(person.role())).count(),
+                people.stream().filter(person -> "TEACHER".equals(person.role())).count(),
+                people.stream().filter(person -> "ADMIN".equals(person.role())).count(),
+                directory.manageableCourses(token).size(), audiences.enrollmentCount(), null,
+                directory.reviewCount(token), notificationCount,totalRequests);
+        return new ReportSummaryResponse(metrics,endpoints,audiences.activity());
     }
 }
