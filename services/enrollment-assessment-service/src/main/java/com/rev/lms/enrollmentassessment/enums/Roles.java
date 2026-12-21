@@ -1,0 +1,1 @@
+package com.rev.lms.enrollmentassessment.enums; public enum Roles { ADMIN, TEACHER, STUDENT }

@@ -11,6 +11,7 @@ import com.rev.lms.kafka.KafkaConnectionHealthConfiguration;
 @Import({ServletSecurityConfiguration.class, AuthenticationVerificationController.class, KafkaConnectionHealthConfiguration.class})
 public class EnrollmentAssessmentServiceApplication {
 
+    @org.springframework.context.annotation.Bean java.time.Clock clock(){return java.time.Clock.systemUTC();}
     public static void main(String[] args) {
         SpringApplication.run(EnrollmentAssessmentServiceApplication.class, args);
     }

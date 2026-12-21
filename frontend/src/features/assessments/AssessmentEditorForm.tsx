@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { LuTriangleAlert } from "react-icons/lu";
 import { courseModulesPath } from "../learningContent/learningContent";
-import { saveAssessment } from "./assessmentApi";
+import { saveAssessment, draftQuestions } from "./assessmentApi";
 import type { AssessmentSave, BankQuestion, EditorData } from "./assessment";
 import AssessmentQuestions from "./AssessmentQuestions";
 import AssessmentQuestionListEditor from "./AssessmentQuestionListEditor";
@@ -42,6 +42,17 @@ export default function AssessmentEditorForm({
   const [pending, setPending] = useState(false);
   const [action, setAction] = useState<"draft" | "publish">("draft");
   const [error, setError] = useState("");
+  const [lessonId, setLessonId] = useState("");
+  const [aiCount, setAiCount] = useState(3);
+  async function generate() {
+    if (!id || !lessonId.trim()) return;
+    setPending(true); setError("");
+    try {
+      await draftQuestions(id, lessonId.trim(), aiCount);
+      window.location.reload();
+    } catch(e) { setError(getLearningContentErrorMessage(e)); }
+    finally { setPending(false); }
+  }
   const back = `${courseModulesPath(course)}?view=edit`;
   /** The preview contains no correct-answer IDs and never creates a graded attempt. */
   const sample = [
@@ -209,6 +220,13 @@ export default function AssessmentEditorForm({
               </section>
               <section className="assessment-editor-group">
                 <h2>Regular questions ({fixed.length})</h2>
+                {id ? <div className="m4-card">
+                  <h3>AI question drafts</h3>
+                  <p>Save other edits first. Generated questions are saved as drafts; review them before publishing.</p>
+                  <label>Published lesson ID<input value={lessonId} onChange={e => setLessonId(e.target.value)} /></label>
+                  <label>Number of questions<input type="number" min={1} max={10} value={aiCount} onChange={e => setAiCount(Number(e.target.value))} /></label>
+                  <button type="button" className="btn btn-outline" disabled={!lessonId.trim() || aiCount < 1 || aiCount > 10 || pending} onClick={() => void generate()}>Generate draft questions</button>
+                </div> : <p>Save a draft to enable AI question drafting.</p>}
                 <p>Every student receives these questions in this order.</p>
                 <AssessmentQuestionListEditor
                   questions={fixed}

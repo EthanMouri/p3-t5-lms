@@ -196,6 +196,26 @@ public class ModuleMongoRepository {
                 Document.class, "module_items").getDeletedCount());
     }
 
+    /** Idempotent reference projection; assessment identity remains owned by enrollment. */
+    public void applyAssessmentReference(int course, int assessment, String module, boolean linked, Integer targetIndex) {
+        Query ref=Query.query(Criteria.where("class_id").is(course).and("assessment_id").is(assessment).and("kind").is("ASSESSMENT"));
+        Document old=mongo.findOne(ref,Document.class,"module_items");
+        String oldModule=old==null?null:old.getString("module_id");
+        if (!linked) {
+            mongo.remove(ref,Document.class,"module_items");
+        } else {
+            if(findModule(course,module).isEmpty()) throw new IllegalStateException("Assessment destination module no longer exists.");
+            String item=old==null?java.util.UUID.randomUUID().toString():old.getString("item_id");
+            var target=new java.util.ArrayList<>(findItems(course).stream().filter(x->module.equals(x.moduleId())&&!java.util.Objects.equals(x.assessmentId(),assessment)).map(ModuleItemSummary::id).toList());
+            int position=targetIndex==null?target.size():Math.max(0,Math.min(target.size(),targetIndex));
+            if(old==null) mongo.insert(new Document("_id",item).append("item_id",item).append("class_id",course).append("module_id",module).append("kind","ASSESSMENT").append("assessment_id",assessment).append("lesson_id",null).append("position",position),"module_items");
+            else mongo.updateFirst(ref,new Update().set("module_id",module).set("position",position),Document.class,"module_items");
+            target.add(position,item);
+            setItemOrder(course,module,target);
+        }
+        if(oldModule!=null&&(!linked||!oldModule.equals(module))) setItemOrder(course,oldModule,findItems(course).stream().filter(x->oldModule.equals(x.moduleId())).map(ModuleItemSummary::id).toList());
+    }
+
     private Query lessonReference(int courseId, String lessonId) {
         return Query.query(Criteria.where("class_id").is(courseId)
                 .and("lesson_id").is(lessonId).and("kind").is("LESSON"));
