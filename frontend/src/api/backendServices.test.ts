@@ -69,13 +69,14 @@ describe('course API', () => {
 
 describe('enrollment and assessment API', () => {
   it('separates reserving an attempt, autosaving, and submitting its latest revision', async () => {
-    const post = vi.spyOn(api, 'post').mockResolvedValue(response(undefined, 204));
+    const post = vi.spyOn(api, 'post').mockResolvedValue(response(undefined, 204))
+      .mockResolvedValueOnce(response({enrollmentId: '8-31', enrollmentStatus:'CONFIRMED'}, 202));
     const put = vi.spyOn(api, 'put').mockResolvedValue(response(undefined, 204));
     await enroll(8);
     await start(17, 'request-uuid');
     await saveAnswers(17, 'attempt-uuid', { q1: 'a' }, 4);
     await submit(17, 'attempt-uuid', { q1: 'a' }, 5);
-    expect(post).toHaveBeenNthCalledWith(1, '/v1/enrollments/8');
+    expect(post).toHaveBeenNthCalledWith(1, '/v1/courses/8/enrollments');
     expect(post).toHaveBeenNthCalledWith(2, '/v1/assessments/17/attempts', { requestId:'request-uuid' });
     expect(put).toHaveBeenCalledWith('/v1/assessments/17/attempts/attempt-uuid/answers', {answers:{q1:'a'},revision:4});
     expect(post).toHaveBeenNthCalledWith(3, '/v1/assessments/17/attempts/attempt-uuid/submit', {answers:{q1:'a'},revision:5});

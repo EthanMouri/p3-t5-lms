@@ -35,16 +35,16 @@ public class EnrolmentEventProcessor {
         try {
             String eventId = requiredText(message, "eventId");
             UUID.fromString(eventId);
-            String eventType = requiredText(message, "eventType");
+            String eventType = requiredText(message, "eventType").replace("Enrolment", "Enrollment");
             if (!requiredInteger(message, "schemaVersion").equals(1)) {
                 throw new IllegalArgumentException("Unsupported enrolment event schema.");
             }
             Instant occurredAt = Instant.parse(requiredText(message, "occurredAt"));
             requiredText(message, "traceId");
 
-            if (!eventType.equals("EnrolmentConfirmed")
-                    && !eventType.equals("EnrolmentCompleted")
-                    && !eventType.equals("EnrolmentRejected")) {
+            if (!eventType.equals("EnrollmentConfirmed")
+                    && !eventType.equals("EnrollmentCompleted")
+                    && !eventType.equals("EnrollmentRejected")) {
                 return;
             }
 
@@ -60,7 +60,7 @@ public class EnrolmentEventProcessor {
                 throw new IllegalArgumentException("Enrolment event key does not match learnerId.");
             }
 
-            if (eventType.equals("EnrolmentConfirmed") || eventType.equals("EnrolmentCompleted")) {
+            if (eventType.equals("EnrollmentConfirmed") || eventType.equals("EnrollmentCompleted")) {
                 ReviewEligibility eligibility = new ReviewEligibility(
                         courseId, learnerId, LocalDateTime.ofInstant(occurredAt, ZoneOffset.UTC));
                 eligibilityRepository.save(eligibility);

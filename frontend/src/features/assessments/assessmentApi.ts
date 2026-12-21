@@ -105,6 +105,26 @@ export const completeLesson = async (
     { completed },
   );
 };
-export const enroll = async (course: number) => {
-  await api.post(`/v1/enrollments/${course}`);
+export interface EnrollmentStatus {
+  enrollmentId: string;
+  enrollmentStatus: "PENDING" | "CONFIRMED" | "REJECTED" | "COMPLETED";
+  rejectionReason?: string | null;
+}
+export const enrollmentStatus = async (course: number) =>
+  (await api.get<EnrollmentStatus>(`/v1/courses/${course}/enrollments/me`)).data;
+export const enroll = async (course: number): Promise<EnrollmentStatus> => {
+  let status: EnrollmentStatus;
+  try {
+    status = (await api.post<EnrollmentStatus>(`/v1/courses/${course}/enrollments`)).data;
+  } catch (error) {
+    if ((error as {response?: {status?: number}}).response?.status !== 409) throw error;
+    status = await enrollmentStatus(course);
+  }
+  for (let i = 0; i < 65 && status.enrollmentStatus === "PENDING"; i++) {
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    status = await enrollmentStatus(course);
+  }
+  return status;
 };
+export const draftQuestions = async (id: number, lessonId: string, count: number) =>
+  (await api.post<EditorData>(`${base}/${id}/questions/ai-draft`, {lessonId, count})).data;

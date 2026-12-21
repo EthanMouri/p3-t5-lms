@@ -21,8 +21,12 @@ export default function EnrollmentPage() {
   async function join(id: number) {
     setPending(id);
     try {
-      await enroll(id);
-      setMessage("Enrollment saved.");
+      setMessage("Enrollment pending course validation…");
+      const result = await enroll(id);
+      setMessage(result.enrollmentStatus === "CONFIRMED" || result.enrollmentStatus === "COMPLETED"
+        ? "Enrollment confirmed." : result.enrollmentStatus === "REJECTED"
+        ? `Enrollment rejected: ${result.rejectionReason ?? "Course unavailable"}.`
+        : "Enrollment is still pending. Select Enroll again to check its status.");
       refresh();
     } catch (e) {
       setMessage(getLearningContentErrorMessage(e));

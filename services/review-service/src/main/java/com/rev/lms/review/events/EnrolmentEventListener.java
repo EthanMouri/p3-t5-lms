@@ -13,7 +13,7 @@ public class EnrolmentEventListener {
     }
 
     @KafkaListener(
-            topics = "${lms.review.kafka.enrolment-topic:lms.enrolment.events}",
+            topics = "${lms.review.kafka.enrolment-topic:lms.enrollment.events}",
             groupId = "${spring.kafka.consumer.group-id:review-service}",
             containerFactory = "reviewKafkaListenerContainerFactory")
     public void receive(ConsumerRecord<String, String> record) {

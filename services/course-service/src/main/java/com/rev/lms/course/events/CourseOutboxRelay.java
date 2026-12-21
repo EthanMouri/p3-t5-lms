@@ -19,7 +19,7 @@ public class CourseOutboxRelay {
     private final String repliesTopic;
     public CourseOutboxRelay(CourseOutboxRepository outbox, KafkaTemplate<String, String> kafka,
                             @Value("${lms.course.kafka.events-topic:lms.course.events}") String lifecycleTopic,
-                            @Value("${lms.course.kafka.replies-topic:lms.saga.enrolment.replies}") String repliesTopic) {
+                            @Value("${lms.course.kafka.replies-topic:lms.saga.enrollment.replies}") String repliesTopic) {
         this.outbox = outbox;
         this.kafka = kafka;
         this.lifecycleTopic = lifecycleTopic;
