@@ -1,11 +1,9 @@
 /** @file Defines guest, signed-in, dashboard, and learning-content routes. */
 
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import GuestRoute from "./components/Routes/GuestRoute";
 import ProtectedRoute from "./components/Routes/ProtectedRoute";
 import CourseManager from "./components/dashboards/Home";
-import ReviewGrid from "./components/Reviews/ReviewGrid";
-import WriteReview from "./components/Reviews/Write_Review";
 import {
   ClassListPage,
   ClassSyllabusPage,
@@ -29,11 +27,8 @@ import About from "./pages/About";
 import DashboardPage from "./pages/DashboardPage";
 import LessonListPage from "./pages/LessonListPage";
 import LessonEditorPage from "./pages/Lessons/LessonEditorPage";
-import LessonPreviewPage from "./pages/Lessons/Temp_LessonPreviewPage";
-import Temp_LessonEditorPage from "./pages/Lessons/Temp_LessonEditorPage";
 import SavedLessonPage from "./pages/Lessons/SavedLessonPage";
 import Login from "./pages/Login";
-import ModuleDemoPage from "./pages/Modules/ModuleDemoPage";
 import CourseModulesPage from "./pages/Modules/CourseModulesPage";
 import NotifcationsPage from "./pages/NotificationsPage";
 import Register from "./pages/Register";
@@ -60,29 +55,16 @@ function App() {
           <Route path="todo" element={<LessonListPage />} />
           <Route path="classes" element={<ClassListPage />} />
           <Route path="classes/:classId" element={<ClassSyllabusPage />} />
-          <Route
-            path="WriteReview"
-            element={
-              <>
-                <WriteReview
-                  userId={990003}
-                  classId={991002}
-                  className="Review Endpoint Same-Category Class"
-                />
-                <br />
-                <ReviewGrid classId={991002} />
-              </>
-            }
-          />
+          <Route path="WriteReview" element={<Navigate to="/dashboard/classes" replace />} />
         </Route>
 
         <Route path="/dashboard/management" element={<AdminPage />} />
 
         <Route path="/notifications" element={<NotifcationsPage />} />
 
-        <Route path="/lesson-preview" element={<LessonPreviewPage />} />
-        <Route path="/lesson-editor-demo" element={<Temp_LessonEditorPage />} />
-        <Route path="/module3-demo" element={<ModuleDemoPage />} />
+        <Route path="/lesson-preview" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/lesson-editor-demo" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/module3-demo" element={<Navigate to="/dashboard" replace />} />
 
         <Route path="/dashboard/assessments/:assessmentId/attempts/:attemptId" element={<AssessmentAttemptPage/>}/>
         <Route path="/dashboard/assessments/:assessmentId/students" element={<AssessmentRosterPage/>}/>

@@ -26,6 +26,8 @@ public class AssessmentRosterService {
     private final AssessmentReaderService reader;
     private final AssessmentGradeSyncService sync;
     private final Clock clock;
+    private final AuthenticatedServiceClient identity;
+    private record Person(int userId,String name,String email) {}
 
     public AssessmentRosterService(
             CourseAccessService access,
@@ -35,7 +37,7 @@ public class AssessmentRosterService {
             AssessmentAttemptService service,
             AssessmentReaderService reader,
             AssessmentGradeSyncService sync,
-            Clock clock) {
+            Clock clock,@org.springframework.beans.factory.annotation.Value("${lms.enrollment.identity-url:http://127.0.0.1:8081}") String identityUrl) {
         this.access = access;
         this.authoring = authoring;
         this.sql = sql;
@@ -44,6 +46,7 @@ public class AssessmentRosterService {
         this.reader = reader;
         this.sync = sync;
         this.clock = clock;
+        this.identity=new AuthenticatedServiceClient(identityUrl,"Identity Service");
     }
 
     /**
@@ -51,7 +54,11 @@ public class AssessmentRosterService {
      */
     public AssessmentRosterResponse roster(Principal principal, int id) {
         var ref = authoring.reference(id);
-        access.requireManager(principal, ref.courseId());
+        var actor=access.requireManager(principal, ref.courseId());
+        List<Person> directory=identity.getTyped("/api/auth/directory/courses/{id}/roster",actor.token(),
+                new org.springframework.core.ParameterizedTypeReference<List<Person>>(){},ref.courseId());
+        Map<Integer,Person> people=new HashMap<>();
+        directory.forEach(person->people.put(person.userId(),person));
         Document assessment = authoring.published(id);
         List<Document> all =
                 attempts.forAssessment(id).stream().map(service::expireIfNeeded).toList();
@@ -69,8 +76,8 @@ public class AssessmentRosterService {
                                                     .toList();
                                     return new AssessmentRosterStudent(
                                             student,
-                                            (String) row.get("name"),
-                                            (String) row.get("email"),
+                                            people.containsKey(student)?people.get(student).name():(String) row.get("name"),
+                                            people.containsKey(student)?people.get(student).email():"",
                                             mine.stream()
                                                     .anyMatch(
                                                             a ->

@@ -20,6 +20,7 @@ export function usePublishedCourseModules(courseId: number, editing = false) {
     data?: CourseModulesResponse;
     offset?: number;
     error?: string;
+    errorStatus?:number;
   }>();
   useEffect(() => {
     if (authLoading || !userId || !validCourse) return;
@@ -42,6 +43,7 @@ export function usePublishedCourseModules(courseId: number, editing = false) {
             data: old?.scope === scope ? old.data : undefined,
             offset: old?.scope === scope ? old.offset : 0,
             error: getLearningContentErrorMessage(error),
+            errorStatus: (error as {response?:{status?:number}})?.response?.status,
           }));
       });
     return () => request.abort();
@@ -68,6 +70,7 @@ export function usePublishedCourseModules(courseId: number, editing = false) {
     patchCompletion,
     offset: result?.scope === scope ? (result.offset ?? 0) : 0,
     data: current?.data ?? (result?.scope === scope ? result.data : undefined),
+    errorStatus: current?.errorStatus,
     error: validCourse ? current?.error : "Choose a valid course.",
     refreshing:
       !!userId &&

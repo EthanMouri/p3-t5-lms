@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { LuTriangleAlert } from "react-icons/lu";
 import { courseModulesPath } from "../learningContent/learningContent";
-import { saveAssessment, draftQuestions } from "./assessmentApi";
+import { saveAssessment, draftQuestions, ReferencePendingError } from "./assessmentApi";
 import type { AssessmentSave, BankQuestion, EditorData } from "./assessment";
 import AssessmentQuestions from "./AssessmentQuestions";
 import AssessmentQuestionListEditor from "./AssessmentQuestionListEditor";
@@ -44,12 +44,16 @@ export default function AssessmentEditorForm({
   const [error, setError] = useState("");
   const [lessonId, setLessonId] = useState("");
   const [aiCount, setAiCount] = useState(3);
+  const [version,setVersion]=useState(a.version);
   async function generate() {
     if (!id || !lessonId.trim()) return;
     setPending(true); setError("");
     try {
-      await draftQuestions(id, lessonId.trim(), aiCount);
-      window.location.reload();
+      const saved=await saveAssessment(course,module,id,buildInput(false));
+      setVersion(saved.version);
+      const generated=await draftQuestions(id,lessonId.trim(),aiCount);
+      setVersion(generated.assessment.version);
+      setFixed(generated.fixedQuestions);
     } catch(e) { setError(getLearningContentErrorMessage(e)); }
     finally { setPending(false); }
   }
@@ -64,12 +68,8 @@ export default function AssessmentEditorForm({
     if (draw > value.length) setDraw(value.length);
     else if (enabled && draw === 0 && value.length > 0) setDraw(1);
   }
-  async function save(publish: boolean) {
-    setPending(true);
-    setAction(publish ? "publish" : "draft");
-    setError("");
-    try {
-      const input: AssessmentSave = {
+  function buildInput(publish:boolean): AssessmentSave {
+      return {
         title,
         description,
         startAt: new Date(opens).toISOString(),
@@ -81,9 +81,15 @@ export default function AssessmentEditorForm({
         bankDrawCount: draw,
         bankQuestions: bank,
         publish,
-        version: a.version,
+        version,
       };
-      await saveAssessment(course, module, id, input);
+  }
+  async function save(publish: boolean) {
+    setPending(true);
+    setAction(publish ? "publish" : "draft");
+    setError("");
+    try {
+      await saveAssessment(course,module,id,buildInput(publish));
       navigate(back, {
         state: {
           savedMessage: publish
@@ -92,7 +98,8 @@ export default function AssessmentEditorForm({
         },
       });
     } catch (e) {
-      setError(getLearningContentErrorMessage(e));
+      if(e instanceof ReferencePendingError) navigate(back,{state:{savedMessage:e.message}});
+      else setError(getLearningContentErrorMessage(e));
     } finally {
       setPending(false);
     }
@@ -221,12 +228,13 @@ export default function AssessmentEditorForm({
               <section className="assessment-editor-group">
                 <h2>Regular questions ({fixed.length})</h2>
                 {id ? <div className="m4-card">
-                  <h3>AI question drafts</h3>
+                  <h3>Sample question drafts</h3>
                   <p>Save other edits first. Generated questions are saved as drafts; review them before publishing.</p>
                   <label>Published lesson ID<input value={lessonId} onChange={e => setLessonId(e.target.value)} /></label>
                   <label>Number of questions<input type="number" min={1} max={10} value={aiCount} onChange={e => setAiCount(Number(e.target.value))} /></label>
-                  <button type="button" className="btn btn-outline" disabled={!lessonId.trim() || aiCount < 1 || aiCount > 10 || pending} onClick={() => void generate()}>Generate draft questions</button>
-                </div> : <p>Save a draft to enable AI question drafting.</p>}
+                  <button type="button" className="btn btn-outline" disabled={!lessonId.trim() || aiCount < 1 || aiCount > 10 || pending} onClick={() => void generate()}>Generate sample questions</button>
+                  <small>Development examples only; no AI model is used. Review and edit before publishing.</small>
+                </div> : <p>Save a draft to enable Sample question drafting.</p>}
                 <p>Every student receives these questions in this order.</p>
                 <AssessmentQuestionListEditor
                   questions={fixed}

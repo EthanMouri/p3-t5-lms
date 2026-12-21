@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReviewData } from "./Review";
 import {
     getReviewByStudentIdAndClassId,
@@ -16,7 +16,12 @@ interface WriteReviewProps {
     onSubmit?: (review: Partial<ReviewData>) => void;
 }
 
-function WriteReview({
+// Keep the form and its saved-review state isolated to one student/course.
+function WriteReview(props: WriteReviewProps) {
+    return <ReviewForm key={`${props.userId}:${props.classId}`} {...props} />;
+}
+
+function ReviewForm({
     userId,
     classId,
     className,
@@ -29,6 +34,7 @@ function WriteReview({
     const [isLoadingReviewState, setIsLoadingReview] = useState(!existingReview);
     const isLoadingReview = !existingReview && isLoadingReviewState;
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const saving = useRef(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -94,6 +100,8 @@ function WriteReview({
         e: React.FormEvent<HTMLFormElement>
     ) {
         e.preventDefault();
+        if (isLoadingReview || saving.current) return;
+        saving.current = true;
         setIsSubmitting(true);
         setSubmitError(null);
 
@@ -113,6 +121,9 @@ function WriteReview({
             } else {
                 await postReview(review);
             }
+            // A successful POST now represents an existing review. Subsequent
+            // submissions must use PUT, without waiting for a page refresh.
+            setReviewFromApi(review);
             setLoadError(null);
             onSubmit?.({
                 ...review,
@@ -126,6 +137,7 @@ function WriteReview({
                     : "Failed to submit review."
             );
         } finally {
+            saving.current = false;
             setIsSubmitting(false);
         }
     }

@@ -36,6 +36,7 @@ public class ContentOutboxRepository {
             traceId = UUID.randomUUID().toString().replace("-", "");
         }
         Document progress = new Document("courseId", courseId)
+                .append("progressRevision", progressRevision(courseId))
                 .append("learnerId", learnerId)
                 .append("completedLessons", completedLessons)
                 .append("totalLessons", totalLessons);
@@ -49,16 +50,30 @@ public class ContentOutboxRepository {
     public void recordReversal(int courseId,int learnerId,String lessonId,int completedLessons,int totalLessons,boolean courseReopened) {
         Date now=new Date();
         String traceId=UUID.randomUUID().toString().replace("-","");
-        Document progress=new Document("courseId",courseId).append("learnerId",learnerId)
+        Document progress=new Document("courseId",courseId).append("progressRevision",progressRevision(courseId)).append("learnerId",learnerId)
                 .append("completedLessons",completedLessons).append("totalLessons",totalLessons);
         append(learnerId,"LessonCompletionRevoked",new Document(progress).append("lessonId",lessonId),now,traceId,0);
         if (courseReopened) append(learnerId,"CourseCompletionRevoked",progress,now,traceId,1);
     }
 
+    private long progressRevision(int courseId) {
+        Document row=mongo.findOne(Query.query(Criteria.where("class_id").is(courseId)),Document.class,"course_references");
+        Number revision=row==null?null:row.get("organization_revision",Number.class);
+        return revision==null?0:revision.longValue();
+    }
+
+    public void recordRequirements(int courseId, List<Integer> completeLearners) {
+        Document progress=new Document("courseId",courseId)
+                .append("progressRevision",progressRevision(courseId))
+                .append("completedLearnerIds",completeLearners);
+        append(courseId,"CourseRequirementsChanged",progress,new Date(),
+                UUID.randomUUID().toString().replace("-",""),0);
+    }
+
     private void append(int learnerId, String type, Document payload, Date now, String traceId, int sequence) {
         String id = UUID.randomUUID().toString();
         mongo.insert(new Document("_id", id).append("event_id", id)
-                .append("aggregate_type", "LEARNER").append("aggregate_id", Integer.toString(learnerId))
+                .append("aggregate_type", type.equals("CourseRequirementsChanged") ? "COURSE" : "LEARNER").append("aggregate_id", Integer.toString(learnerId))
                 .append("event_type", type).append("payload", payload)
                 .append("schema_version", 1).append("trace_id", traceId).append("event_sequence", sequence)
                 .append("status", "NEW").append("created_at", now).append("sent_at", null), collection);

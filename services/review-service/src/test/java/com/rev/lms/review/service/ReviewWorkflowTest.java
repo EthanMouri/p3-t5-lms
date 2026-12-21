@@ -51,12 +51,13 @@ class ReviewWorkflowTest {
         status(404,()->service.moderateReview(2,31,ModerationStatus.HIDDEN));
         status(404,()->service.deleteReview(31,2));
         when(reviews.findById(id)).thenReturn(Optional.of(old));
+        when(reviews.lockReview(31,2)).thenReturn(Optional.of(old));
         when(reviews.save(old)).thenReturn(old);when(reviews.existsById(id)).thenReturn(true);
         assertSame(old,service.getReviewByStudentIdAndClassId(31,2));
         var updated=service.updateReview(31,2,changed);
         assertEquals(2,updated.getRating());assertEquals(5,updated.getTeacherScore());assertEquals(4,updated.getContentScore());
         assertEquals(3,updated.getPacingScore());assertEquals("Updated",updated.getReviewText());
-        assertEquals(12,updated.getLikes());assertEquals(LocalDate.now(),updated.getModifiedAt());
+        assertEquals(0,updated.getLikes());assertEquals(0,updated.getDislikes());verify(reactions).clear(31,2);assertEquals(LocalDate.now(),updated.getModifiedAt());
         assertEquals(ModerationStatus.HIDDEN,service.moderateReview(2,31,ModerationStatus.HIDDEN).getModerationStatus());
         service.deleteReview(31,2);verify(reviews).deleteById(id);
         assertEquals(0,service.getAverageRating(2).getAverage());

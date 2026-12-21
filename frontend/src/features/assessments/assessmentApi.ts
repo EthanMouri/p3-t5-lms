@@ -29,33 +29,58 @@ export const editor = async (course: number, module: string, id?: number) =>
         : `${base}/courses/${course}/modules/${module}/editor`,
     )
   ).data;
+export class ReferencePendingError extends Error {
+  constructor() { super("Assessment saved, but its module link is still synchronizing. Refresh shortly; do not create it again."); }
+}
+type ReferenceState = {version:number; linked:boolean; moduleId:string|null};
+const referenceState = async (course:number,id:number) =>
+  (await api.get<ReferenceState>(`/v1/courses/${course}/modules/assessment-reference/${id}`)).data;
+async function waitForReference(course:number,id:number,version:number,linked:boolean,module?:string) {
+  for(let round=0;round<2;round++){
+    for(let i=0;i<12;i++){
+      try {
+        const state=await referenceState(course,id);
+        if(state.version>=version && state.linked===linked && (!linked || state.moduleId===module))return;
+      }catch { /* Downstream delivery may still be pending. */ }
+      await new Promise(resolve=>setTimeout(resolve,500));
+    }
+    if(round===0) {
+      try {await api.post(`${base}/${id}/reference-retry`);}catch { /* Report pending if replay cannot be sent. */ }
+    }
+  }
+  throw new ReferencePendingError();
+}
 export const saveAssessment = async (
   course: number,
   module: string,
   id: number | undefined,
   input: AssessmentSave,
-) =>
-  (id
+) => {
+  const result=(id
     ? await api.put<AssessmentSummary>(`${base}/${id}`, input)
     : await api.post<AssessmentSummary>(
-        `${base}/courses/${course}/modules/${module}`,
-        input,
-      )
-  ).data;
-export const deleteAssessment = async (id: number) => {
+        `${base}/courses/${course}/modules/${module}`, input)).data;
+  if(!id) await waitForReference(course,result.id,result.version,true,module);
+  return result;
+};
+export const deleteAssessment = async (course:number,id: number) => {
+  const previous=await referenceState(course,id);
   await api.delete(`${base}/${id}`);
+  await waitForReference(course,id,previous.version+1,false);
 };
 export const moveAssessment = async (
-  id: number,
+  course:number,id: number,
   sourceModuleId: string,
   targetModuleId: string,
   targetIndex?: number,
 ) => {
+  const previous=await referenceState(course,id);
   await api.put(`${base}/${id}/location`, {
     sourceModuleId,
     targetModuleId,
     targetIndex: targetIndex ?? null,
   });
+  await waitForReference(course,id,previous.version+1,true,targetModuleId);
 };
 export const start = async (id: number, requestId: string) =>
   (await api.post<Attempt>(`${base}/${id}/attempts`, { requestId })).data;

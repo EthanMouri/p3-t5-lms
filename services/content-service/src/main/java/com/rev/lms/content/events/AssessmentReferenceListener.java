@@ -17,10 +17,11 @@ public class AssessmentReferenceListener {
     private final ModuleMongoRepository modules;
     private final ProcessedCourseEventRepository processed;
     private final TransactionTemplate transactions;
-    public AssessmentReferenceListener(ModuleMongoRepository modules,ProcessedCourseEventRepository processed,MongoTransactionManager manager){
-        this.modules=modules;this.processed=processed;transactions=new TransactionTemplate(manager);
+    private final com.rev.lms.content.repository.CourseReferenceRepository courses;
+    public AssessmentReferenceListener(ModuleMongoRepository modules,ProcessedCourseEventRepository processed,MongoTransactionManager manager,com.rev.lms.content.repository.CourseReferenceRepository courses){
+        this.modules=modules;this.processed=processed;this.courses=courses;transactions=new TransactionTemplate(manager);
     }
-    @KafkaListener(topics="lms.assessment.events",containerFactory="contentCourseEventsKafkaListenerContainerFactory")
+    @KafkaListener(topics="${lms.content.kafka.assessment-topic:lms.assessment.events}",containerFactory="contentCourseEventsKafkaListenerContainerFactory")
     public void receive(@Header(KafkaHeaders.RECEIVED_KEY) String key,String message){
         Document event=Document.parse(message);
         String type=event.getString("eventType");
@@ -33,7 +34,9 @@ public class AssessmentReferenceListener {
         UUID.fromString(module);
         transactions.executeWithoutResult(status->{
             if(processed.alreadyProcessed(id))return;
-            modules.applyAssessmentReference(course,assessment,module,"AssessmentLinked".equals(type),payload.getInteger("targetIndex"));
+            courses.lockCourse(course,"PUBLISHED");
+            Number version=payload.get("referenceVersion",Number.class);
+            modules.applyAssessmentReference(course,assessment,module,"AssessmentLinked".equals(type),payload.getInteger("targetIndex"),version==null?-1:version.longValue());
             processed.record(id,course);
         });
     }

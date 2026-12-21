@@ -75,6 +75,10 @@ public class AssessmentManagementController {
         authoring.move(principal, id, input);
     }
 
+    @PostMapping("/{id}/reference-retry")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void retryReference(Principal p,@PathVariable int id){authoring.retryReference(p,id);}
+
     @GetMapping("/{id}/students")
     public AssessmentRosterResponse students(Principal principal, @PathVariable("id") int id) {
         return rosters.roster(principal, id);

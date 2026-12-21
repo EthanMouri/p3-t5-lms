@@ -45,6 +45,9 @@ public class CourseService {
     public List<Course> published() { return courses.published(); }
 
     @Transactional(readOnly = true)
+    public List<Course> publishedOrArchived() { return courses.publishedOrArchived(); }
+
+    @Transactional(readOnly = true)
     public List<Course> owned(CourseActor actor) {
         actor.requireManager();
         return courses.owned(actor.userId());

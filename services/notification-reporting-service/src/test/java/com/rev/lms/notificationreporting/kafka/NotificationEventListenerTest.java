@@ -32,6 +32,11 @@ class NotificationEventListenerTest {
         verify(notifications).createSystemNotification(eq(11),eq(NotificationType.COURSE_UPDATE),anyString(),anyString(),anyString());
         listener.consume(event(UUID.randomUUID().toString(),"AssessmentGraded",payload));
         listener.consume(event(UUID.randomUUID().toString(),"CourseCompleted",payload));
+        String reversal=UUID.randomUUID().toString();
+        listener.consume(event(reversal,"CourseCompletionRevoked",payload));
+        verify(notifications).createSystemNotification(eq(31),eq(NotificationType.COURSE_UPDATE),eq("Course Progress Updated"),anyString(),eq(reversal));
+        listener.consume(event(UUID.randomUUID().toString(),"CourseRequirementsChanged",payload));
+        listener.consume(event(UUID.randomUUID().toString(),"EnrollmentCompletionRevoked",payload));
         listener.consume(event(UUID.randomUUID().toString(),"Unknown",payload));
         assertThrows(IllegalArgumentException.class,()->listener.consume(event(UUID.randomUUID().toString(),"EnrollmentConfirmed","{}")));
     }

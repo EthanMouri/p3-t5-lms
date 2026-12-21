@@ -68,6 +68,9 @@ public class NotificationEventListener {
             }
             case "coursecompleted" -> notifications.createSystemNotification(positive(learner),NotificationType.COURSE_UPDATE,
                     "Course Completed","You completed all published lessons in your course.",eventId);
+            case "coursecompletionrevoked" -> notifications.createSystemNotification(positive(learner),NotificationType.COURSE_UPDATE,
+                    "Course Progress Updated","Your course is no longer marked complete.",eventId);
+            case "courserequirementschanged", "enrollmentcompletionrevoked" -> { /* Record activity; enrollment eligibility remains valid. */ }
             default -> { return; }
         }
         audiences.recordActivity(eventId,eventType,at,course==null?eventId:course.toString(),learner);

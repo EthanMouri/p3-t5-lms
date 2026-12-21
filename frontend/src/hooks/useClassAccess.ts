@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
-import { getCourseCatalog, getCourses } from '../services/courseService';
+import { getCourseCatalog, getCourses, getManagementCourses } from '../services/courseService';
+
+import { useAuth } from './useAuth';
 
 interface ClassAccess {
+  error?: string;
   title?: string;
   description?: string;
   /** True when the current student is enrolled in this class. */
@@ -15,19 +18,22 @@ interface ClassAccess {
  * Enrollment errors resolve to `false` — teachers/admins simply can't review.
  */
 export function useClassAccess(courseId: number): ClassAccess {
+  const {user}=useAuth();
+  const role=user?.role;
+  const userId=user?.userId;
   const [access, setAccess] = useState<ClassAccess>({ isEnrolled: false });
 
   useEffect(() => {
-    if (!Number.isInteger(courseId) || courseId <= 0) return;
+    if (!role || !Number.isInteger(courseId) || courseId <= 0) return;
     let active = true;
 
-    const catalog = getCourseCatalog();
-    const enrolled = getCourses().catch(() => []);
+    const catalog = role === "STUDENT" ? getCourseCatalog() : getManagementCourses();
+    const enrolled = role === "STUDENT" ? getCourses() : Promise.resolve([]);
 
     Promise.all([catalog, enrolled])
       .then(([catalogCourses, enrolledCourses]) => {
         if (!active) return;
-        const course = catalogCourses.find((c) => c.id === courseId);
+        const course = [...catalogCourses,...enrolledCourses].find((c) => c.id === courseId);
         setAccess({
           title: course?.title,
           description: course?.description,
@@ -35,13 +41,13 @@ export function useClassAccess(courseId: number): ClassAccess {
         });
       })
       .catch(() => {
-        if (active) setAccess({ isEnrolled: false });
+        if (active) setAccess({ isEnrolled: false,error:"Could not verify course access. Try again when services are available." });
       });
 
     return () => {
       active = false;
     };
-  }, [courseId]);
+  }, [courseId,role,userId]);
 
   return access;
 }

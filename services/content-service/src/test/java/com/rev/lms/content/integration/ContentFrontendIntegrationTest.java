@@ -70,7 +70,8 @@ class ContentFrontendIntegrationTest {
         String courseTopic = "lms.content.frontend-test-" + suffix + "-course";
         String contentTopic = "lms.content.frontend-test-" + suffix + "-content";
         String group = "content-frontend-test-" + suffix;
-        List<String> topics = List.of(courseTopic, courseTopic + ".DLT", contentTopic);
+        String assessmentTopic="lms.content.frontend-test-"+suffix+"-assessment";
+        List<String> topics = List.of(courseTopic, courseTopic + ".DLT", contentTopic, assessmentTopic, assessmentTopic+".DLT");
         MongoClientSettings.Builder builder = MongoClientSettings.builder()
                 .applyToClusterSettings(cluster -> cluster.hosts(List.of(new ServerAddress("127.0.0.1", 27019))))
                 .credential(MongoCredential.createCredential("content_service", "content_db",
@@ -137,6 +138,7 @@ class ContentFrontendIntegrationTest {
                                 "--spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.StringSerializer",
                                 "--spring.kafka.producer.value-serializer=org.apache.kafka.common.serialization.StringSerializer",
                                 "--lms.content.kafka.course-topic=" + courseTopic,
+                                "--lms.content.kafka.assessment-topic="+assessmentTopic,
                                 "--lms.content.kafka.content-topic=" + contentTopic,
                                 "--lms.content.outbox.collection=" + outboxCollection,
                                 "--lms.content.course-service-url=" + issuer,
@@ -233,6 +235,9 @@ class ContentFrontendIntegrationTest {
             } else {
                 write(exchange, 404, new Document());
             }
+        });
+        server.createContext("/api/v1/assessments/courses/"+courseId+"/modules/", exchange -> {
+            exchange.sendResponseHeaders(204,-1);exchange.close();
         });
         server.createContext(basePath + "/assessments", exchange -> {
             String authorization = exchange.getRequestHeaders().getFirst("Authorization");

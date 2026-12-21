@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { LuSearch } from 'react-icons/lu';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../hooks/useAuth';
-import { getCourseCatalog, getCourses, getTeachingCourses } from '../../services/courseService';
+import { getManagementCourses, getCourses, getTeachingCourses, changeCourseStatus } from '../../services/courseService';
 import '../../styles/dashboard-theme.css';
 import type { Course, Role } from '../../types';
 import NotificationBell from '../notifications/NotificationBell';
@@ -46,9 +46,22 @@ export default function Home(){
 
     type StatusFilter = 'all' | 'active' | 'inactive';
 
-    const [status, setStatus] = useState<StatusFilter>('active');
+    const [status, setStatus] = useState<StatusFilter>(role === "student" ? "active" : "all");
 
     const [showCreate, setShowCreate] = useState(false);
+    const [editing, setEditing] = useState<Course>();
+    const [actionError,setActionError] = useState("");
+    const [busy,setBusy] = useState(false);
+    async function lifecycle(course: Course, action: "publish" | "archive") {
+        if (!window.confirm(`${action === "publish" ? "Publish" : "Archive"} ${course.title}?`)) return;
+        setBusy(true); setActionError("");
+        try {
+            await changeCourseStatus(course.id, action);
+            const loaded = role === "teacher" ? await getTeachingCourses() : await getManagementCourses();
+            setCourseLoadState(prev => ({...prev,courses:loaded}));
+        } catch(e) {setActionError(e instanceof Error ? e.message : "Course change failed.");}
+        finally {setBusy(false);}
+    }
 
     useEffect(() => {
         let active = true;
@@ -57,7 +70,7 @@ export default function Home(){
             ? getCourses()
             : role === 'teacher'
                 ? getTeachingCourses()
-                : getCourseCatalog();
+                : getManagementCourses();
         loadCourses
             .then((loadedCourses) => {
                 if (active) {
@@ -108,7 +121,7 @@ const visible = filtered.slice((page - 1) * perPage, page * perPage);
 
 const navigate = useNavigate();
 const handleExplore = () => navigate('/dashboard/enrollment');
-const handleCreate = () => setShowCreate(true);
+const handleCreate = () => {setEditing(undefined);setShowCreate(true);};
 const handleRequests = () => navigate('/dashboard/management');
 
 return(
@@ -178,15 +191,22 @@ return(
         
     {loading && <p className="state">Loading courses…</p>}
     {error && <p className="state state-error">{error}</p>}
+    {actionError && <p role="alert" className="state state-error">{actionError}</p>}
 
     {!loading && !error && (
         <>
           <div className="course-grid">
             {visible.map((course) => (
-              <CourseCard
-                key={course.id}
-                course={course}
-              />
+              <div key={course.id}>
+                <CourseCard course={course} />
+                {role !== "student" && course.courseStatus !== "ARCHIVED" && (
+                  <div className="header-actions">
+                    <button className="btn btn-outline" disabled={busy} onClick={()=>{setEditing(course);setShowCreate(true);}}>Edit</button>
+                    {course.courseStatus === "DRAFT" && <button className="btn btn-primary" disabled={busy} onClick={()=>void lifecycle(course,"publish")}>Publish</button>}
+                    {course.courseStatus === "PUBLISHED" && <button className="btn btn-outline" disabled={busy} onClick={()=>void lifecycle(course,"archive")}>Archive</button>}
+                  </div>
+                )}
+              </div>
             ))}
             {visible.length === 0 && <p className="state">No courses match your filters.</p>}
             {role === 'student' && (
@@ -208,9 +228,12 @@ return(
       )}
     {showCreate && (
       <CreateCourseModal
+        existing={editing}
         onClose={() => setShowCreate(false)}
         onCreated={(course) => {
-          setCourseLoadState((prev) => ({ ...prev, courses: [course, ...prev.courses] }));
+          setCourseLoadState((prev) => ({ ...prev, courses: [course, ...prev.courses.filter(c=>c.id!==course.id)] }));
+          setStatus("all");
+          setPage(1);
           setShowCreate(false);
         }}
       />

@@ -18,6 +18,8 @@ export interface Course {
   lessons: number;
   durationHours: number;
   isActive: boolean;
+  courseStatus?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  teacherId?: number;
   startDate: Date;
   endDate: Date;
   /** Two colors used to paint the card thumbnail gradient */

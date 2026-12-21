@@ -34,6 +34,7 @@ public class AssessmentAuthoringService {
     private final Clock clock;
     private final AssessmentPublicationService publication;
     private final EnrollmentEvents events;
+    private final AssessmentModuleGuard guard;
     private static final java.util.logging.Logger LOG =
             java.util.logging.Logger.getLogger(AssessmentAuthoringService.class.getName());
 
@@ -45,7 +46,7 @@ public class AssessmentAuthoringService {
             AssessmentAttemptRepository attempts,
             PlatformTransactionManager manager,
             Clock clock,
-            AssessmentPublicationService publication, EnrollmentEvents events) {
+            AssessmentPublicationService publication, EnrollmentEvents events, AssessmentModuleGuard guard) {
         this.access = access;
         this.modules = modules;
         this.sql = sql;
@@ -55,6 +56,7 @@ public class AssessmentAuthoringService {
         this.clock = clock;
         this.publication = publication;
         this.events = events;
+        this.guard=guard;
     }
 
     /**
@@ -62,7 +64,7 @@ public class AssessmentAuthoringService {
      * questions.
      */
     public AssessmentEditorResponse newEditor(Principal principal, int course, String module) {
-        access.requireManager(principal, course);
+        access.requireEditor(principal, course);
         var parent = modules.findModule(principal, course, module).orElseThrow(() -> missing("Module"));
         AssessmentSummary blank =
                 new AssessmentSummary(
@@ -116,13 +118,14 @@ public class AssessmentAuthoringService {
      */
     public AssessmentSummary create(
             Principal principal, int course, String module, AssessmentSaveRequest input) {
-        int author = access.requireManager(principal, course).getUserId();
+        int author = access.requireEditor(principal, course).getUserId();
         Document config = publication.configure(input, null, author);
         AtomicReference<String> inserted = new AtomicReference<>();
         try {
             return inCourse(
                     course,
                     () -> {
+                        guard.requireAvailable(course,module);
                         modules.findModule(principal, course, module).orElseThrow(() -> missing("Module"));
                         int id =
                                 sql.insert(
@@ -144,7 +147,8 @@ public class AssessmentAuthoringService {
                                         .append("modified_by", author);
                         publication.setDraft(root, config, Boolean.TRUE.equals(input.publish()));
                         content.insert(root);
-                        events.emit("AssessmentLinked",Integer.toString(course),Map.of("courseId",course,"assessmentId",id,"moduleId",module));
+                        sql.recordReference(id,1L,null);
+                        events.emit("AssessmentLinked",Integer.toString(course),Map.of("courseId",course,"assessmentId",id,"moduleId",module,"referenceVersion",1L));
                         inserted.set(root.getString("_id"));
                         return summary(root);
                     });
@@ -166,7 +170,7 @@ public class AssessmentAuthoringService {
      */
     public AssessmentSummary update(Principal principal, int id, AssessmentSaveRequest input) {
         var ref = reference(id);
-        int author = access.requireManager(principal, ref.courseId()).getUserId();
+        int author = access.requireEditor(principal, ref.courseId()).getUserId();
         if (input.version() == null || input.version() < 1)
             throw bad("Reload the assessment before saving.");
         AtomicReference<Document> before = new AtomicReference<>();
@@ -227,7 +231,7 @@ public class AssessmentAuthoringService {
     /** An active student is never silently deprived of an assessment that is in progress. */
     public void delete(Principal principal, int id) {
         AssessmentReference ref = reference(id);
-        int author = access.requireManager(principal, ref.courseId()).getUserId();
+        int author = access.requireEditor(principal, ref.courseId()).getUserId();
         AtomicReference<Document> before = new AtomicReference<>();
         try {
             inCourse(
@@ -251,7 +255,8 @@ public class AssessmentAuthoringService {
                         if (!content.replace(id, version(old), next)) throw changed();
                         before.set(old);
                         sql.archive(id, author);
-                        events.emit("AssessmentUnlinked",Integer.toString(ref.courseId()),Map.of("courseId",ref.courseId(),"assessmentId",id,"moduleId",ref.moduleId()));
+                        sql.recordReference(id,version(next),null);
+                        events.emit("AssessmentUnlinked",Integer.toString(ref.courseId()),Map.of("courseId",ref.courseId(),"assessmentId",id,"moduleId",ref.moduleId(),"referenceVersion",version(next)));
                         return null;
                     });
         } catch (RuntimeException failure) {
@@ -263,7 +268,7 @@ public class AssessmentAuthoringService {
     /** Moves the same assessment and row IDs, including between modules of the same course. */
     public void move(Principal principal, int id, AssessmentMoveRequest input) {
         AssessmentReference ref = reference(id);
-        int author = access.requireManager(principal, ref.courseId()).getUserId();
+        int author = access.requireEditor(principal, ref.courseId()).getUserId();
         AtomicReference<Document> before = new AtomicReference<>();
         try {
             inCourse(
@@ -273,6 +278,7 @@ public class AssessmentAuthoringService {
                         AssessmentReference current = reference(id);
                         if (current.archived()) throw missing("Active assessment");
                         if (!current.moduleId().equals(input.sourceModuleId())) throw changed();
+                        guard.requireAvailable(ref.courseId(),input.targetModuleId());
                         modules.findModule(principal, ref.courseId(), input.targetModuleId()).orElseThrow(() -> missing("Destination module"));
                         Document old = stored(id), next = new Document(old);
                         next.put("module_id", input.targetModuleId());
@@ -281,7 +287,8 @@ public class AssessmentAuthoringService {
                         next.put("version", version(old) + 1);
                         if (!content.replace(id, version(old), next)) throw changed();
                         sql.move(id, input.targetModuleId(), author);
-                        Map<String,Object> position = new HashMap<>(Map.of("courseId",ref.courseId(),"assessmentId",id,"moduleId",input.targetModuleId()));
+                        sql.recordReference(id,version(next),input.targetIndex());
+                        Map<String,Object> position = new HashMap<>(Map.of("courseId",ref.courseId(),"assessmentId",id,"moduleId",input.targetModuleId(),"referenceVersion",version(next)));
                         if(input.targetIndex()!=null) position.put("targetIndex",input.targetIndex());
                         events.emit("AssessmentLinked",Integer.toString(ref.courseId()),position);
                         return null;
@@ -290,6 +297,19 @@ public class AssessmentAuthoringService {
             restore(id, before.get(), failure);
             throw failure;
         }
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public void retryReference(Principal principal,int id) {
+        AssessmentReference ref=reference(id);
+        access.requireManager(principal,ref.courseId());
+        sql.lockAssessment(id);
+        ref=reference(id);
+        var state=sql.referenceState(id);
+        Map<String,Object> payload=new HashMap<>(Map.of("courseId",ref.courseId(),"assessmentId",id,
+                "moduleId",ref.moduleId(),"referenceVersion",state.version()));
+        if(state.position()!=null)payload.put("targetIndex",state.position());
+        events.emit(ref.archived()?"AssessmentUnlinked":"AssessmentLinked",Integer.toString(ref.courseId()),payload);
     }
 
     /**

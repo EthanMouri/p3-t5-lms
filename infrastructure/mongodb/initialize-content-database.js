@@ -74,3 +74,6 @@ createCollection("processed_events", ["event_id","consumer_name","processed_at"]
 });
 contentDatabase.processed_events.createIndex({event_id:1,consumer_name:1},{unique:true});
 print("Content collections initialized.");
+
+// Replay-safe assessment reference markers, owned by Content Service.
+if (!contentDatabase.getCollectionNames().includes("assessment_reference_versions")) contentDatabase.createCollection("assessment_reference_versions");

@@ -13,6 +13,10 @@ public class ReviewReactionRepository {
                 String.class, reviewer, course, actor).stream().findFirst().orElse(null);
     }
 
+    public void clear(int reviewer, int course) {
+        jdbc.update("DELETE FROM review_reactions WHERE review_user_id=? AND class_id=?", reviewer, course);
+    }
+
     public void set(int reviewer, int course, int actor, String reaction) {
         if (reaction == null) {
             jdbc.update("DELETE FROM review_reactions WHERE review_user_id=? AND class_id=? AND reacting_user_id=?", reviewer, course, actor);

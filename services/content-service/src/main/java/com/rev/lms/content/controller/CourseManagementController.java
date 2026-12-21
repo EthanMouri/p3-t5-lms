@@ -22,12 +22,19 @@ public class CourseManagementController {
     private final CourseAccessService access;
     private final ContentOrganizationService organization;
     private final ContentLocationRepository locations;
+    private final com.rev.lms.content.client.AssessmentModuleDeletionClient deletion;
 
     public CourseManagementController(CourseAccessService access, ContentOrganizationService organization,
-                                       ContentLocationRepository locations) {
+                                       ContentLocationRepository locations, com.rev.lms.content.client.AssessmentModuleDeletionClient deletion) {
         this.access = access;
         this.organization = organization;
         this.locations = locations;
+        this.deletion=deletion;
+    }
+
+    @GetMapping("/api/v1/courses/{courseId}/modules/assessment-reference/{id}")
+    public com.rev.lms.content.repository.ModuleMongoRepository.ReferenceStatus assessmentReference(Authentication authentication,@PathVariable int courseId,@PathVariable int id) {
+        return organization.assessmentReference(access.requireManager(authentication,courseId),id);
     }
 
     @PostMapping(path = {"/api/v1/module3/courses/{courseId}/modules", "/api/v1/courses/{courseId}/modules"},
@@ -51,7 +58,19 @@ public class CourseManagementController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteModule(Authentication authentication, @PathVariable("courseId") int courseId,
                              @PathVariable("moduleId") String moduleId) {
-        organization.deleteModule(access.requireManager(authentication, courseId), moduleId);
+        var context=access.requireManager(authentication,courseId);
+        organization.moduleContext(context,moduleId);
+        String token=((org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken)authentication).getToken().getTokenValue();
+        deletion.reserve(courseId,moduleId,token);
+        try {
+            organization.deleteModule(context,moduleId);
+        } catch (ResponseStatusException failure) {
+            // On a known domain refusal the module still exists and can remain editable.
+            // Unknown database/transport outcomes keep the reservation for a safe idempotent retry.
+            try { organization.moduleContext(context,moduleId); deletion.release(courseId,moduleId,token); }
+            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            throw failure;
+        }
     }
 
     @PutMapping(path = {"/api/v1/module3/courses/{courseId}/modules/order",

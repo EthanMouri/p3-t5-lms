@@ -21,7 +21,8 @@ class ReportServiceTest {
             metrics.timer("http.server.requests","uri","/no-method").record(Duration.ofMillis(1));
             metrics.counter("http.server.requests","kind","counter").increment();
             when(notifications.count()).thenReturn(1597L);
-            when(projection.enrollmentCount()).thenReturn(559L);
+            when(directory.enrollmentCount("token")).thenReturn(559L);
+            when(directory.assessmentCount("token")).thenReturn(563L);
             when(directory.people("token")).thenReturn(List.of(new NotificationDirectoryClient.Person(1,"ADMIN"),
                 new NotificationDirectoryClient.Person(11,"TEACHER"),new NotificationDirectoryClient.Person(31,"STUDENT")));
             when(directory.manageableCourses("token")).thenReturn(List.of(new NotificationDirectoryClient.Course(2,11,"PUBLISHED")));
@@ -29,7 +30,7 @@ class ReportServiceTest {
             var report=new ReportService(notifications,processed,metrics,directory,projection).summary("token");
             assertEquals(3,report.metrics().totalUsers());assertEquals(1,report.metrics().students());
             assertEquals(1,report.metrics().teachers());assertEquals(1,report.metrics().admins());
-            assertEquals(559,report.metrics().enrollments());assertNull(report.metrics().assessments());
+            assertEquals(559,report.metrics().enrollments());assertEquals(563L,report.metrics().assessments());
             assertEquals(271,report.metrics().reviews());assertEquals(1597,report.metrics().notifications());
             assertEquals(4,report.metrics().httpRequestsSinceStartup());
             assertEquals(2,report.trafficEndpoints().getFirst().requestCount());

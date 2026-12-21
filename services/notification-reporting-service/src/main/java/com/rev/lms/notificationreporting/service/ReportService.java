@@ -61,7 +61,7 @@ public class ReportService {
                 people.stream().filter(person -> "STUDENT".equals(person.role())).count(),
                 people.stream().filter(person -> "TEACHER".equals(person.role())).count(),
                 people.stream().filter(person -> "ADMIN".equals(person.role())).count(),
-                directory.manageableCourses(token).size(), audiences.enrollmentCount(), null,
+                directory.manageableCourses(token).size(), directory.enrollmentCount(token), directory.assessmentCount(token),
                 directory.reviewCount(token), notificationCount,totalRequests);
         return new ReportSummaryResponse(metrics,endpoints,audiences.activity());
     }

@@ -44,15 +44,18 @@ public class ContentOrganizationService {
     private final LessonCompletionRepository completions;
     private final CourseReferenceRepository courses;
     private final TransactionTemplate transactions;
+    private final com.rev.lms.content.repository.ContentOutboxRepository outbox;
 
     public ContentOrganizationService(ModuleMongoRepository modules, LessonMongoRepository lessons,
                                       LessonCompletionRepository completions, CourseReferenceRepository courses,
-                                      MongoTransactionManager transactionManager) {
+                                      MongoTransactionManager transactionManager,
+                                      com.rev.lms.content.repository.ContentOutboxRepository outbox) {
         this.modules = modules;
         this.lessons = lessons;
         this.completions = completions;
         this.courses = courses;
         this.transactions = new TransactionTemplate(transactionManager);
+        this.outbox=outbox;
     }
 
     public ModuleSummary createModule(CourseContext context, String name) {
@@ -83,8 +86,6 @@ public class ContentOrganizationService {
                     lessons.hasActiveLessonContent(courseId, moduleId)) {
                 throw conflict("Remove all lessons and assessments before deleting this module.");
             }
-            // Assessment creation/deletion will later be coordinated through the
-            // Enrollment and Assessment Service; this service cannot inspect its database.
             modules.deleteEmptyModule(courseId, moduleId);
             modules.setModuleOrder(courseId, moduleIds(courseId));
             return null;
@@ -122,6 +123,7 @@ public class ContentOrganizationService {
             Document lesson = lessons.insertLesson(courseId, moduleId, lessonId,
                     clean, publish, context.actorUserId());
             modules.insertLesson(courseId, moduleId, lessonId);
+            if(publish && !completions.learnersWithProgress(courseId).isEmpty()) reconcileRequirements(courseId);
             return editorResponse(lesson, courseId, module);
         });
     }
@@ -134,8 +136,10 @@ public class ContentOrganizationService {
         return inCourse(context, () -> {
             int courseId = context.courseId();
             ModuleSummary module = requireLessonModule(courseId, lessonId);
+            boolean firstPublication=publish && lessons.findPublished(courseId,lessonId).isEmpty();
             Document saved = lessons.saveLesson(courseId, lessonId, version, clean,
                     publish, context.actorUserId());
+            if(firstPublication && !completions.learnersWithProgress(courseId).isEmpty()) reconcileRequirements(courseId);
             return editorResponse(saved, courseId, module);
         });
     }
@@ -215,10 +219,13 @@ public class ContentOrganizationService {
             int courseId = context.courseId();
             String moduleId = requireLessonModule(courseId, lessonId).id();
             Document lesson = requireLessonDocument(courseId, lessonId);
+            boolean requirementsChanged=lessons.findPublished(courseId,lessonId).isPresent()
+                    && !completions.learnersWithProgress(courseId).isEmpty();
             lessons.archiveLesson(courseId, lessonId, lessonVersion(lesson), context.actorUserId());
             modules.deleteLessonReference(courseId, lessonId);
             completions.deleteForLesson(courseId, lessonId);
             modules.setItemOrder(courseId, moduleId, itemIds(items(courseId, moduleId)));
+            if(requirementsChanged) reconcileRequirements(courseId);
             return null;
         });
     }
@@ -293,6 +300,18 @@ public class ContentOrganizationService {
         return new LessonEditorResponse(document.getString("_id"), module.id(), courseId,
                 lessonVersion(document), new LinkedHashMap<>(draft),
                 published == null ? null : new LinkedHashMap<>(published), module.name());
+    }
+
+    public com.rev.lms.content.repository.ModuleMongoRepository.ReferenceStatus assessmentReference(CourseContext context,int id) {
+        return modules.assessmentReference(context.courseId(),id);
+    }
+
+    private void reconcileRequirements(int courseId) {
+        var ids=modules.findItems(courseId).stream().filter(item->"lesson".equalsIgnoreCase(item.kind())&&item.lessonId()!=null)
+                .map(ModuleItemSummary::lessonId).distinct().toList();
+        var published=lessons.findPublishedTitles(courseId,ids);
+        var required=ids.stream().filter(published::containsKey).toList();
+        outbox.recordRequirements(courseId,completions.completedLearners(courseId,required));
     }
 
     private Map<String, Object> validatedContent(Map<String, Object> content) {

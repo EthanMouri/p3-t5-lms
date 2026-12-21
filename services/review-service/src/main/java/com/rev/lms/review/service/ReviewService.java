@@ -95,7 +95,7 @@ public class ReviewService {
 
     @Transactional
     public Review updateReview(Integer userId, Integer classId, Review review) {
-        Review existing = reviewRepository.findById(new ReviewId(userId, classId))
+        Review existing = reviewRepository.lockReview(userId, classId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found"));
         existing.setRating(review.getRating());
         existing.setTeacherScore(review.getTeacherScore());
@@ -103,6 +103,9 @@ public class ReviewService {
         existing.setPacingScore(review.getPacingScore());
         existing.setReviewText(review.getReviewText());
         existing.setModifiedAt(LocalDate.now());
+        existing.setLikes(0);
+        existing.setDislikes(0);
+        reactions.clear(userId, classId);
         return reviewRepository.save(existing);
     }
 

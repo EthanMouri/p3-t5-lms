@@ -60,7 +60,7 @@ export default function CourseCard({ course }: Props) {
         <span
           className={`status ${course.isActive ? "is-active" : "is-inactive"}`}
         >
-          {course.isActive ? "Active" : "Inactive"}
+          {course.courseStatus === "DRAFT" ? "Draft" : course.courseStatus === "ARCHIVED" ? "Archived" : course.isActive ? "Active" : "Inactive"}
         </span>
 
         <div className="card-rating">

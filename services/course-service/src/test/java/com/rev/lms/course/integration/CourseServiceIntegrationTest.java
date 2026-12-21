@@ -164,6 +164,9 @@ class CourseServiceIntegrationTest {
         request("GET", "/api/v1/courses", token(8, "OTHER", "lms-api"), null, 403);
         request("GET", "/api/v1/courses/mine", student, null, 403);
         request("GET", "/api/classes/teaching", student, null, 403);
+        request("GET", "/api/classes/management", student, null, 403);
+        assertEquals(25,request("GET","/api/classes/management",administrator,null,200).size());
+        assertEquals(25,request("GET","/api/v1/courses/history-catalog",student,null,200).size());
         request("POST", "/api/v1/courses", student, body("Forbidden", START, END), 403);
         request("POST", "/api/v1/courses", teacher, body(" ", START, END), 400);
         request("POST", "/api/v1/courses", teacher, body("Invalid dates", END, START), 400);
@@ -255,6 +258,8 @@ class CourseServiceIntegrationTest {
         request("PUT", path, teacher, body("Course Test UNIQUE Edit Published", START, END), 200);
         assertEquals("ARCHIVED", request("PATCH", path + "/archive", administrator, null, 200).path("courseStatus").asString());
         request("PATCH", path + "/archive", administrator, null, 409);
+        assertEquals("ARCHIVED",find(request("GET","/api/v1/courses/history-catalog",student,null,200),"id",id).path("courseStatus").asString());
+        assertEquals("ARCHIVED",find(request("GET","/api/classes/management",administrator,null,200),"id",id).path("courseStatus").asString());
         request("PATCH", path + "/publish", administrator, null, 409);
         request("PUT", path, administrator, body("No editing archives", START, END), 409);
         request("GET", path, student, null, 403);

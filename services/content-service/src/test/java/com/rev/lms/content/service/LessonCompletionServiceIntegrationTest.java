@@ -86,7 +86,7 @@ class LessonCompletionServiceIntegrationTest {
         mongo.createCollection(collection);
         temporaryOutboxCollection = collection;
         outbox = new ContentOutboxRepository(mongo, collection);
-        organization = new ContentOrganizationService(modules, lessons, completions, courses, transactionManager);
+        organization = new ContentOrganizationService(modules, lessons, completions, courses, transactionManager, org.mockito.Mockito.mock(com.rev.lms.content.repository.ContentOutboxRepository.class));
     }
 
     @BeforeEach
